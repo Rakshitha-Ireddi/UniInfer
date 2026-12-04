@@ -37,3 +37,31 @@ def compress_kv_l2norm(cache: DynamicCache, ratio: float, keep_first: int = KEEP
             idx = _select(k, n_keep, keep_first, keep_last)
             out.update(k[:, :, idx].contiguous(), v[:, :, idx].contiguous(), li)
     return out
+
+
+def compress_kv_recent(cache: DynamicCache, ratio: float, keep_first: int = 4) -> DynamicCache:
+    """Copy attention sinks and the most recent tokens within an exact token budget.
+
+    Keep round(ratio * L) tokens per layer, prioritizing the first keep_first tokens
+    and filling the remaining budget from the tail. Even a full budget returns
+    independent tensors so the original prefill cache can be reused safely.
+    """
+    if not 0.0 <= ratio <= 1.0:
+        raise ValueError("ratio must be between 0 and 1")
+    if not isinstance(keep_first, int) or keep_first < 0:
+        raise ValueError("keep_first must be a nonnegative integer")
+
+    out = DynamicCache()
+    for li, (k, v) in enumerate(zip(cache.key_cache, cache.value_cache)):
+        L = k.shape[-2]
+        n_keep = round(ratio * L)
+        if n_keep == L:
+            out.update(k.clone(), v.clone(), li)
+        else:
+            n_first = min(keep_first, n_keep)
+            tail_start = L - (n_keep - n_first)
+            # tail_start >= n_first: prefix and tail never overlap, including at zero budget.
+            keys = torch.cat((k[..., :n_first, :], k[..., tail_start:, :]), dim=-2)
+            values = torch.cat((v[..., :n_first, :], v[..., tail_start:, :]), dim=-2)
+            out.update(keys, values, li)
+    return out

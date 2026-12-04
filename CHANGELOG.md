@@ -41,6 +41,8 @@ versions follow [SemVer](https://semver.org/).
 - Batched decode with a different KV length per request in one fixed KV pool (`uniinfer.runtime.serving`: `KVPool`,
   `serve`; ADR-0011), with admission control, cascade retries and early stop. `experiments/serving` measures
   throughput under a KV cap; results in `results/v0.3-serving`, figure `serving_*.png`.
+- `uniinfer.compression.compress_kv_recent`: StreamingLLM-style attention-sink and recent-window
+  KV eviction with exact token budgets, independent cache copies and CPU tests (#2).
 
 ### Fixed
 - `experiments/escalation/run.py` checks the `--exclude` path before loading the model, and `--check`
