@@ -33,6 +33,10 @@ KV-only grid: uncompressed plus SnapKV at 75–2% (14 configs). Cross-validated 
 
 ## Results
 
+**Under load this changes:** the gains below are per request at equal *peak* KV memory. When many requests share
+one KV pool, the cascade mostly does not beat simpler policies of equal throughput
+([`experiments/serving/`](../serving/README.md)).
+
 The plan was fixed before either evaluation below. Raw output: [`escalation_analysis.txt`](../../results/v0.3-escalation/escalation_analysis.txt)
 (GPU run) and [`transfer.txt`](../../results/v0.3-escalation/transfer.txt) (replay).
 

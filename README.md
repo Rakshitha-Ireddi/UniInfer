@@ -203,10 +203,10 @@ requests, then ran them on 300 new requests on the GPU and replayed them on 1050
   <img alt="Left: held-out score of static, task-aware, random escalation and the confidence cascade at 7.5% and 5% KV. Right: median latency of static requests and of escalated requests with a parked cache vs re-prefill" src="docs/figures/escalation_light.png">
 </picture>
 
-**Finding 14: cheap escalation makes the cascade practical.** A retry costs a 1–1.4 ms copy instead of a
+**Finding 14: cheap escalation makes retries fast.** A retry costs a 1–1.4 ms copy instead of a
 510 ms re-prefill, so escalated requests take 0.73 s instead of 1.22 s (static: 0.58 s), and only one
 stage's KV is on the GPU at a time. On 300 new requests the cascade beats static SnapKV by **+0.031 at
-7.5%** and **+0.054 at 5%** of the KV cache, at the same memory.
+7.5%** and **+0.054 at 5%** of the KV cache, at the same average peak KV per request (not the same throughput: see Finding 17).
 
 **Finding 15: choosing who escalates is worth 2–3 points on held-out data.** Replayed on 1050 held-out
 requests (exactly: the replay matches the GPU run on all 348 shared answers), the cascade beats the same
@@ -214,6 +214,28 @@ stages with random escalation at equal cost by **+0.022 [+0.014, +0.032] at 7.5%
 **+0.026 [+0.017, +0.035] at 5%**. At 5%, where task-aware allocation adds nothing, the cascade gains
 +0.036 over both static and task-aware. Finding 13's control is stricter (it refits the whole cascade on shuffled
 confidence) and gives about 1 point; both show a real per-request signal, and 1 point is the conservative size.
+
+## Results (v0.3): throughput under a KV-memory cap
+
+Everything above counts memory per request. Here 300 held-out requests (each sent twice) decode **together in one
+fixed KV pool**, each with its own KV length and no padding
+([ADR-0011](docs/adr/0011-packed-decode-kv-pool.md)). Full write-up:
+[`experiments/serving/`](experiments/serving/README.md).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/figures/serving_dark.png">
+  <img alt="Answer score vs requests per second for SnapKV ratios, per-task ratios and cascades in a 144 MB KV pool" src="docs/figures/serving_light.png">
+</picture>
+
+**Finding 16: KV compression multiplies decode throughput.** In a 144 MB pool, SnapKV at 15% serves **5.1x more
+requests** with 64-token outputs (6.3x with short answers) for about 1 point of score. This is the decode side
+only: encode and prefill take 0.5 s per request, so one GPU doing both gains little on short answers.
+
+**Finding 17: confidence cascades mostly do not pay off under load.** A retry uses the pool and the GPU twice.
+Against simpler policies of equal throughput, the cascade ties or loses. Stopping doomed attempts early makes it
+17–41% faster, but on real short answers it still only ties (7.5% plan) or loses (5% plan). **This corrects
+Findings 6, 10, 14 and 15**, whose gains hold for peak memory per request. For serving, one SnapKV ratio around
+10–15%, or one per task, is the better choice.
 
 ## How it works
 
@@ -281,6 +303,8 @@ python experiments/scale/figures.py
 python experiments/escalation/analyze.py     # v0.3 escalation GPU run (CPU summary)
 python experiments/escalation/transfer.py    # the plan replayed on 1050 held-out requests
 python experiments/escalation/figures.py
+python experiments/serving/analyze.py        # v0.3 throughput under a KV cap
+python experiments/serving/figures.py
 ```
 
 Regenerate the raw results on a GPU (about 25 min for the sweep, 3 min for features, on one A5000):
@@ -298,14 +322,16 @@ The method and protocol are in [`experiments/oracle/README.md`](experiments/orac
 
 ```text
 src/uniinfer/          installable library
-  runtime/             Qwen2.5-VL runner with explicit prefill / compress / decode; cheap escalation
+  runtime/             Qwen2.5-VL runner with explicit prefill / compress / decode; cheap escalation; batched serving
   compression/         visual-token selection, KV-cache eviction
   controller/          budgeted per-request config selection
   metrics.py data.py   task metrics, benchmark loaders and prompts
 experiments/oracle/    v0.1 study: sweep -> features -> analyze -> predictor -> figures
 experiments/cascade/   v0.2 study: confidence cascades, shuffled control, paired tests
 experiments/baselines/ v0.2 study: SnapKV, PyramidKV, FastV-style baselines; cascades on that grid
-experiments/escalation/ v0.3 groundwork: cheap escalation, end to end on new requests
+experiments/escalation/ v0.3: cheap escalation, end to end on new requests
+experiments/scale/     v0.3: 2000 requests and a fourth task
+experiments/serving/   v0.3: throughput under a fixed KV-memory cap
 results/v0.1-oracle/   committed raw results + reports (reproducible on CPU)
 results/v0.2-cascade/  same requests + per-config confidence
 results/v0.2-baselines*/ same requests x 149 configs with attention-guided operators
@@ -325,8 +351,8 @@ tests/                 CPU unit tests (run in CI)
   not yet tested.
 - Many budgets and comparisons are reported. Every one is shown with its CI, and the confidence signal was
   fixed before the SnapKV cascade runs.
-- Cost is relative KV memory. At batch 1 the weights dominate peak VRAM, so the memory benefit has to be
-  shown under concurrent serving or long contexts (v0.3).
+- Outside `experiments/serving`, cost is relative KV memory per request, which does not predict throughput for
+  cascades (Finding 17). The serving benchmark times decode only.
 - Latency was measured on shared GPUs and is diagnostic only.
 
 ## Roadmap
@@ -335,7 +361,7 @@ tests/                 CPU unit tests (run in CI)
 |---|---|---|
 | **v0.1** | Oracle study plus first learned selector | ✅ released |
 | **v0.2** | Close the oracle gap with per-request signals; strong baselines; second VLM | 🚧 cascades, strong baselines and cascades on SnapKV done |
-| **v0.3** | Serving: cheap escalation, batched decode with heterogeneous budgets, vLLM integration, throughput under memory caps | 🚧 cheap escalation (end to end) and 2000-request scale-up done |
+| **v0.3** | Serving: cheap escalation, batched decode with heterogeneous budgets, vLLM integration, throughput under memory caps | 🚧 cheap escalation, 2000-request scale-up and batched decode under a KV cap done |
 | **v0.4** | Compression foundation: INT4/INT8 weights (AWQ/GPTQ), KV quantization, Triton kernels | 📋 planned |
 | **v1.0** | Benchmark suite plus paper | 📋 planned |
 

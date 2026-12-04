@@ -37,6 +37,8 @@ the prefill.
 - **Recompute from offloaded *full* KV.** Most flexible (any r2), but it moves the whole cache over PCIe.
 
 ## Consequences
+- **Update (ADR-0011):** the "max" cost model holds for peak memory per request, not for throughput. Under load a
+  retry occupies the pool twice, and the cascade mostly stops paying off.
 - Each request costs one extra stage-2 compression and a host copy, even when it does not escalate. That
   cost is measured, not assumed.
 - Host memory holds one stage-2 cache per in-flight request. At batch 1 this is negligible; under

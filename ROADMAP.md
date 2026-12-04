@@ -62,9 +62,11 @@ The memory saving matters when many requests share a KV pool. Show it end to end
   the cheap cache freed before the retry (`uniinfer.runtime.escalation`). On new requests a retry costs
   about 1 ms instead of a 0.5 s re-prefill, and confidence-chosen escalation beats random escalation at
   equal cost by 2–3 points (`experiments/escalation`).
-- 📋 **Escalation under load:** park caches for many concurrent requests; host-memory and PCIe budgets.
-- 📋 Batched decode with **heterogeneous per-request KV lengths**
-- 📋 Admission control: requests/sec and tail latency under a fixed KV-memory cap
+- ✅ Batched decode with **heterogeneous per-request KV lengths** and admission control under a fixed KV-memory cap
+  (`uniinfer.runtime.serving`, `experiments/serving`): SnapKV at 15% serves 4–6x more requests on the decode side.
+- ✅ **Escalation under load:** the cascade mostly ties or loses to simpler policies of equal throughput.
+- 💡 **Throughput-aware cascades:** fit thresholds on measured time × memory instead of peak memory.
+- 📋 Poisson arrivals and end-to-end serving (prefill included)
 - 📋 vLLM integration (paged KV plus per-request token budgets)
 - 📋 Latency and energy on a dedicated GPU (prefill/decode split, TTFT/TPOT)
 - 💡 Selector overhead budget: the controller must cost less than 2% of the request

@@ -38,6 +38,10 @@ versions follow [SemVer](https://semver.org/).
   against task-aware allocation and rate-matched random escalation) and `figures.py`
   (`escalation_*.png`). `analyze.py` also reports mean latency.
 
+- Batched decode with a different KV length per request in one fixed KV pool (`uniinfer.runtime.serving`: `KVPool`,
+  `serve`; ADR-0011), with admission control, cascade retries and early stop. `experiments/serving` measures
+  throughput under a KV cap; results in `results/v0.3-serving`, figure `serving_*.png`.
+
 ### Fixed
 - `experiments/escalation/run.py` checks the `--exclude` path before loading the model, and `--check`
   no longer needs it.
@@ -84,6 +88,9 @@ versions follow [SemVer](https://semver.org/).
 - The fixed plan replayed on 1050 held-out requests (matches the GPU run on all 348 shared answers and 174
   escalation decisions): cascade − random escalation at equal cost +0.022 [+0.014, +0.032] at 7.5% and
   +0.026 [+0.017, +0.035] at 5%; cascade − task-aware +0.013 and +0.036.
+- Throughput under a KV cap (decode side, A5000): SnapKV at 15% serves 4.2–6.3x more requests than uncompressed for
+  about 1 point of score. Confidence cascades mostly tie or lose to simpler policies of equal throughput. This
+  corrects the earlier cascade gains, which hold for peak memory per request.
 
 ## [0.2.0] - 2026-11-12
 
