@@ -30,20 +30,43 @@ The central research question: **what cheap signal tells us, before answering, t
   mass as a fragility signal (cost ≪ full prefill, unlike T3).
 - 📋 **OCR-density and fine-detail signals.** Text-region density, edge energy and resolution vs question type.
 - 📋 **Direct "cheapest safe config" classification** instead of score regression; calibration analysis.
-- 📋 **Strong compression baselines:** FastV, SparseVLM, VisionZip (visual); SnapKV, PyramidKV, Ada-KV (KV).
-  Re-run the oracle with them. Does the headroom survive better operators?
-- 📋 **Scale and generalize:** 500+ requests per dataset, plus ChartQA, InfoVQA and MathVista; second VLM
-  (LLaVA-OneVision or InternVL); a 7B model.
+- ✅ **Strong compression baselines: SnapKV and FastV-style** ([results](experiments/baselines/README.md)).
+  Attention is rebuilt on SDPA (ADR-0009, gated by `--check-attn`). SnapKV removes most of the headroom at
+  ≥15% memory. **Every per-request method from here on is evaluated with SnapKV in the grid, near its cliff
+  (about 4–7% KV).**
+- ✅ **Finer low budgets:** SnapKV at 2–9% in 1-point steps. It found the cliff (5% → 4%) and showed that
+  coarse-grid task-aware gains at 7.5–10% were mostly grid effects.
+- ✅ **Cascades re-run with SnapKV:** confidence still detects damage (AUROC 0.83). With memory freed before a
+  retry it beats the shuffled control by +2 to +4 points at 3 of 6 budgets.
+- ✅ **PyramidKV** (per-layer budgets): 6–17 points *worse* than SnapKV at equal memory on Qwen2.5-VL; the
+  LLM "pyramid" prior does not transfer.
+- 💡 **Learned per-layer budgets:** measure each layer's sensitivity (or invert the pyramid) instead of
+  assuming one; the static analogue of per-request allocation.
+- 📋 **More baselines:** Ada-KV (per-head budgets; needs ragged heads in the cache), SparseVLM, VisionZip,
+  exact mid-forward FastV.
+- ✅ **"Needs almost no KV" detector from request features:** near chance within a task (AUROC 0.43–0.66),
+  and T1–T3 selectors still do not beat the task label on the SnapKV grid. The usable per-request signal is
+  the cheap answer's confidence, which moves the focus to cascades with cheap escalation (v0.3).
+- 📋 **Cliff-aware allocation:** model each task's score-vs-KV curve and place requests just above their
+  cliff; compare with the Lagrangian oracle.
+- 🚧 **Scale and generalize:** ✅ 500 requests per dataset plus ChartQA on the SnapKV grid
+  (`experiments/scale`): the cliff and the 4% task-aware gain hold; the KV-only cascade gain is about
+  1 point. 📋 InfoVQA and MathVista; second VLM (LLaVA-OneVision or InternVL); a 7B model.
 - ✅ **Statistics:** bootstrap CIs in `analyze.py` (#4); paired tests vs task-aware and a shuffled control for cascades.
 
 ## v0.3: Make it real in serving 📋
 
 The memory saving matters when many requests share a KV pool. Show it end to end.
 
-- 📋 **Cheap escalation** (motivated by v0.2): keep the uncompressed prefill KV in a paged pool and re-compress
-  it instead of re-running prefill; free the cheap attempt's pages before the retry
-- 📋 Batched decode with **heterogeneous per-request KV lengths**
-- 📋 Admission control: requests/sec and tail latency under a fixed KV-memory cap
+- ✅ **Cheap escalation** (motivated by v0.2): one prefill, the escalation cache parked in pinned CPU memory,
+  the cheap cache freed before the retry (`uniinfer.runtime.escalation`). On new requests a retry costs
+  about 1 ms instead of a 0.5 s re-prefill, and confidence-chosen escalation beats random escalation at
+  equal cost by 2–3 points (`experiments/escalation`).
+- ✅ Batched decode with **heterogeneous per-request KV lengths** and admission control under a fixed KV-memory cap
+  (`uniinfer.runtime.serving`, `experiments/serving`): SnapKV at 15% serves 4–6x more requests on the decode side.
+- ✅ **Escalation under load:** the cascade mostly ties or loses to simpler policies of equal throughput.
+- 💡 **Throughput-aware cascades:** fit thresholds on measured time × memory instead of peak memory.
+- 📋 Poisson arrivals and end-to-end serving (prefill included)
 - 📋 vLLM integration (paged KV plus per-request token budgets)
 - 📋 Latency and energy on a dedicated GPU (prefill/decode split, TTFT/TPOT)
 - 💡 Selector overhead budget: the controller must cost less than 2% of the request

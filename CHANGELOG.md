@@ -6,8 +6,97 @@ versions follow [SemVer](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Attention-guided operators on SDPA via attention reconstruction (ADR-0009): `WindowQueryCapture`,
+  `window_attention`, `compress_kv_snapkv` (SnapKV), and `select_visual_tokens(..., "attn")` (FastV-style).
+- `QwenVLRunner.check_attention` and `sweep.py --check-attn`: correctness gate for the reconstruction
+  (rebuilt attention output vs the model's own, every layer).
+- `sweep.py --v-methods/--kv-methods`; config keys name non-default KV methods (`attn@0.50|snapkv@0.25`).
+- `experiments/baselines`: operator strength, headroom per operator family with CIs, held-out allocation
+  with paired CIs (task-aware minus static), infeasible-budget handling, `--extra` to merge a second sweep
+  over the same requests, and three figure pairs. Results in `results/v0.2-baselines` (70 configs) and
+  `results/v0.2-baselines-low` (30 low-ratio SnapKV configs; merged 100-config analysis). ADR-0009.
+- `sweep.py --v-ratios/--kv-ratios`; `predictor.evaluate(..., budgets=)`.
+- Fine SnapKV sweep (2–9% in 1-point steps; `results/v0.2-baselines-fine`, 149-config merged analysis).
+  `analyze.py --extra` takes several sweeps, `--budgets` sets the budget list.
+- `experiments/baselines/cascade_snapkv.py`: the v0.2 cascade study (real vs shuffled confidence, both cost
+  models, paired tests) on the SnapKV grid at tight budgets, CPU only. New figure `cascade_snapkv_*.png`.
+- PyramidKV (`compress_kv_pyramid`, `pyramid_budgets`, `kv_method="pyramid"`): SnapKV selection with a
+  per-layer budget pyramid (β = 20). `kv_tokens` counts KV cost as the length averaged over layers
+  (unchanged for every other operator).
+- `experiments/baselines/learned_snapkv.py`: learned T1–T3 selectors on the SnapKV grid, and a within-task
+  "needs almost no KV" detector.
+- `experiments/baselines/pyramid.py`: paired PyramidKV-vs-SnapKV comparison; figure `pyramid_vs_snapkv_*.png`.
+- `uniinfer.controller.group_frontiers` and `fit_group_cascades(..., fronts=)`: reuse per-task cascade
+  frontiers across budgets (identical results; 387 s → 242 s on the 100-config run).
+- `experiments/scale`: v0.3 scale-up, 2000 requests (TextVQA, DocVQA, MMBench, ChartQA × 500) on the
+  KV-only SnapKV grid (13 configs). `analyze.py` (curves, headroom, held-out allocation and cascades with
+  paired CIs; `--datasets`, `--ids-from` for subset checks) and `figures.py` (`scale_snapkv_*.png`).
+  Results in `results/v0.3-scale`.
+
+- Cheap-escalation results (`results/v0.3-escalation`): the end-to-end GPU run on 300 new requests,
+  `experiments/escalation/transfer.py` (the fixed plan replayed on the 1050 held-out scale-sweep requests,
+  against task-aware allocation and rate-matched random escalation) and `figures.py`
+  (`escalation_*.png`). `analyze.py` also reports mean latency.
+
+- Batched decode with a different KV length per request in one fixed KV pool (`uniinfer.runtime.serving`: `KVPool`,
+  `serve`; ADR-0011), with admission control, cascade retries and early stop. `experiments/serving` measures
+  throughput under a KV cap; results in `results/v0.3-serving`, figure `serving_*.png`.
 - `uniinfer.compression.compress_kv_recent`: StreamingLLM-style attention-sink and recent-window
   KV eviction with exact token budgets, independent cache copies and CPU tests (#2).
+
+### Fixed
+- `experiments/escalation/run.py` checks the `--exclude` path before loading the model, and `--check`
+  no longer needs it.
+
+### Verified
+- `--check-attn`: ATTENTION PASS (worst relative error 0.0117 over 36 layers × 6 samples, RTX A5000).
+- `--check`: EQUIVALENCE PASS with the modified prefill. The v0.1 analysis reproduces byte-for-byte.
+- All baseline sweeps (RTX A5000) reproduce every shared prediction: 12600/12600 with v0.1 and every
+  overlap between the new sweeps.
+- A flat pyramid (β = 1) reproduces SnapKV exactly (unit test). Decoding with per-layer KV lengths runs
+  without errors on the GPU.
+
+### Findings
+- SnapKV keeps 0.850 of 0.855 at 25% KV (L2-norm: 0.590). With it, the oracle-static gap is +0.005 at 25%
+  memory (was +0.217) and +0.026 [+0.015, +0.061] at 15% (was +0.316). Most of the v0.1 headroom came from
+  the weak KV operator.
+- SnapKV has a cliff: DocVQA falls from 0.70 to 0.43 between 5% and 4% KV; MMBench is unchanged even at 2%.
+  The headroom comes back around the cliff: +0.176 [+0.146, +0.210] at 5%, +0.344 [+0.282, +0.366] at 4%.
+- Held-out task-aware allocation is about 1.3 points worse than one static SnapKV config at ≥25% memory and
+  +0.102 [+0.076, +0.127] better at 4% (MMBench moved to about 2% KV). Gains a coarse grid showed at 7.5–10%
+  mostly vanish with 1-point steps (+0.089 → +0.026 at 7.5%, +0.024 → +0.000 at 10%).
+- PyramidKV (β = 20) is worse than SnapKV at equal memory: −0.058 at 25% up to −0.168 at 10% (paired CIs
+  exclude 0; DocVQA −0.397 at 5%); significantly worse in 13 of 16 matched configs. Results in
+  `results/v0.2-pyramid` (RTX 3090; 97.6% of shared predictions match the A5000 sweeps).
+- Request features still do not beat the task label on the SnapKV grid (T2/T3: +0.035 at 5%, −0.03 at 4%,
+  −0.02 at 3%), and cannot detect insensitive requests within a task (AUROC 0.43–0.66). The answer's own
+  confidence after a cheap attempt can (0.83).
+- Cascades on the SnapKV grid: answer min log-prob still detects damage (AUROC 0.83). With memory freed
+  before a retry, real confidence beats the shuffled control at 15%, 7.5% and 5% (+0.021, +0.032, +0.037;
+  Holm-corrected) and reaches 0.728 at 5% vs 0.685 static. With retries paid in full, the effect is mixed.
+- FastV-style (pre-prefill) visual pruning helps only at 75% keep.
+- Scale-up (2000 requests, 4 tasks): the DocVQA cliff (0.70 → 0.44 between 5% and 4%), MMBench's
+  insensitivity and the 4% task-aware gain (+0.097 [+0.086, +0.109]) reproduce. ChartQA degrades early and
+  has no cliff. A KV-only confidence cascade is best at every budget but beats the shuffled control by only
+  +0.004 to +0.014 (6 of 7 budgets); the same holds on the v0.2 requests, so v0.2's +2–4 points came from
+  its mixed grid. At B = 0.15, token rounding (SnapKV 15% costs 0.15001) excludes the 15% static config;
+  with B = 0.1501 task-aware − static is +0.004.
+- The 450 requests shared with v0.2 reproduce all 2250 predictions made on an A5000; 96.3% of those from
+  the RTX 3090 fine sweep.
+- Cheap escalation, end to end (300 new requests, A5000): a retry costs a 1.1–1.4 ms copy of the parked
+  cache instead of a 510–520 ms re-prefill (escalated requests: 0.73 s vs 1.22 s median). The cascade beats
+  static by +0.031 [+0.016, +0.051] at 7.5% and +0.054 [+0.030, +0.080] at 5% KV. Parked-cache and
+  re-prefill modes give identical answers on every request.
+- The fixed plan replayed on 1050 held-out requests (matches the GPU run on all 348 shared answers and 174
+  escalation decisions): cascade − random escalation at equal cost +0.022 [+0.014, +0.032] at 7.5% and
+  +0.026 [+0.017, +0.035] at 5%; cascade − task-aware +0.013 and +0.036.
+- Throughput under a KV cap (decode side, A5000): SnapKV at 15% serves 4.2–6.3x more requests than uncompressed for
+  about 1 point of score. Confidence cascades mostly tie or lose to simpler policies of equal throughput. This
+  corrects the earlier cascade gains, which hold for peak memory per request.
+
+## [0.2.0] - 2026-11-12
+
+### Added
 - `uniinfer.stats`: stratified request bootstrap (`bootstrap_ci`, `paired_diff`) and replicate-level
   re-selection of the best static config and the oracle (`best_static_replicates`, `oracle_replicates`).
   2000 replicates in about 2 s via resampling-count matrices (#4).

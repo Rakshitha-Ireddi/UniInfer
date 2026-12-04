@@ -4,27 +4,25 @@ L2-norm eviction (Devoto et al., 2024, "A Simple and Effective L2 Norm-Based Str
 Compression"): keys with a LOW L2 norm tend to receive high attention, so they are kept. The method is
 attention-free, so it works with SDPA/flash kernels. RoPE is a rotation, so key norms are unchanged by it.
 """
-
 from __future__ import annotations
 
 import torch
 from transformers.cache_utils import DynamicCache
 
-KEEP_FIRST = 4  # attention-sink tokens
-KEEP_LAST = 16  # question tail and generation prompt
+KEEP_FIRST = 4   # attention-sink tokens
+KEEP_LAST = 16   # question tail and generation prompt
 
 
 def _select(keys: torch.Tensor, n_keep: int, keep_first: int, keep_last: int) -> torch.Tensor:
     L = keys.shape[-2]
     score = keys.float().norm(dim=-1).mean(dim=(0, 1))  # (L,), averaged over batch and kv heads
     score[:keep_first] = -float("inf")
-    score[max(0, L - keep_last) :] = -float("inf")
+    score[max(0, L - keep_last):] = -float("inf")
     return score.topk(n_keep, largest=False).indices.sort().values
 
 
-def compress_kv_l2norm(
-    cache: DynamicCache, ratio: float, keep_first: int = KEEP_FIRST, keep_last: int = KEEP_LAST
-) -> DynamicCache:
+def compress_kv_l2norm(cache: DynamicCache, ratio: float, keep_first: int = KEEP_FIRST,
+                       keep_last: int = KEEP_LAST) -> DynamicCache:
     """Return a NEW cache keeping `ratio` of the tokens in every layer (same count per layer).
 
     The input cache is not modified, so several ratios can be applied to one prefill.

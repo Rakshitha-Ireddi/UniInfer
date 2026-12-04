@@ -61,7 +61,7 @@ def test_kv_compression_keeps_low_norm_keys():
     c = DynamicCache()
     k = torch.ones(1, 1, 40, 4)
     k[0, 0, 10] *= 0.01  # tiny norm, so it must be kept
-    k[0, 0, 11] *= 100  # huge norm, so it must be evicted
+    k[0, 0, 11] *= 100   # huge norm, so it must be evicted
     c.update(k, k.clone(), 0)
     out = compress_kv_l2norm(c, 0.6)
     kept_norms = out.key_cache[0].norm(dim=-1).flatten()
