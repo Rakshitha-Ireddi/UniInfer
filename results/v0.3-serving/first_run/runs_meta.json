@@ -1,0 +1,184 @@
+{
+  "model": "Qwen/Qwen2.5-VL-3B-Instruct",
+  "gpu": "NVIDIA RTX A5000",
+  "torch": "2.5.1+cu121",
+  "transformers": "4.51.3",
+  "n": 300,
+  "gen": 64,
+  "max_batch": 256,
+  "kv_bytes_per_token": 36864,
+  "policies": {
+    "full": {
+      "textvqa": [
+        1.0,
+        null,
+        -Infinity
+      ],
+      "docvqa": [
+        1.0,
+        null,
+        -Infinity
+      ],
+      "mmbench": [
+        1.0,
+        null,
+        -Infinity
+      ]
+    },
+    "static@0.25": {
+      "textvqa": [
+        0.25,
+        null,
+        -Infinity
+      ],
+      "docvqa": [
+        0.25,
+        null,
+        -Infinity
+      ],
+      "mmbench": [
+        0.25,
+        null,
+        -Infinity
+      ]
+    },
+    "static@0.15": {
+      "textvqa": [
+        0.15,
+        null,
+        -Infinity
+      ],
+      "docvqa": [
+        0.15,
+        null,
+        -Infinity
+      ],
+      "mmbench": [
+        0.15,
+        null,
+        -Infinity
+      ]
+    },
+    "static@0.1": {
+      "textvqa": [
+        0.1,
+        null,
+        -Infinity
+      ],
+      "docvqa": [
+        0.1,
+        null,
+        -Infinity
+      ],
+      "mmbench": [
+        0.1,
+        null,
+        -Infinity
+      ]
+    },
+    "static@0.07": {
+      "textvqa": [
+        0.07,
+        null,
+        -Infinity
+      ],
+      "docvqa": [
+        0.07,
+        null,
+        -Infinity
+      ],
+      "mmbench": [
+        0.07,
+        null,
+        -Infinity
+      ]
+    },
+    "static@0.05": {
+      "textvqa": [
+        0.05,
+        null,
+        -Infinity
+      ],
+      "docvqa": [
+        0.05,
+        null,
+        -Infinity
+      ],
+      "mmbench": [
+        0.05,
+        null,
+        -Infinity
+      ]
+    },
+    "task-aware@0.075": {
+      "textvqa": [
+        0.1,
+        null,
+        -Infinity
+      ],
+      "docvqa": [
+        0.08,
+        null,
+        -Infinity
+      ],
+      "mmbench": [
+        0.02,
+        null,
+        -Infinity
+      ]
+    },
+    "cascade@0.075": {
+      "textvqa": [
+        0.07,
+        0.15,
+        -0.6949108999999999
+      ],
+      "docvqa": [
+        0.07,
+        0.15,
+        -1.1267346499999995
+      ],
+      "mmbench": [
+        0.02,
+        null,
+        -Infinity
+      ]
+    },
+    "task-aware@0.05": {
+      "textvqa": [
+        0.05,
+        null,
+        -Infinity
+      ],
+      "docvqa": [
+        0.05,
+        null,
+        -Infinity
+      ],
+      "mmbench": [
+        0.02,
+        null,
+        -Infinity
+      ]
+    },
+    "cascade@0.05": {
+      "textvqa": [
+        0.02,
+        0.06,
+        -0.49067919999999976
+      ],
+      "docvqa": [
+        0.05,
+        0.07,
+        -0.8804753999999999
+      ],
+      "mmbench": [
+        0.02,
+        null,
+        -Infinity
+      ]
+    }
+  },
+  "prompt_tokens_mean": 791.63,
+  "encode_prefill_s_median": 0.49418608704581857
+}

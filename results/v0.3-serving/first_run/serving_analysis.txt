@@ -1,0 +1,79 @@
+300 held-out requests on NVIDIA RTX A5000; mean prompt 792 tokens; encode + prefill 0.49 s per request (median, NOT included below)
+
+=== natural short answers, KV pool 4096 tokens (144 MB) ===
+  policy               req/s         (range)  vs full  score  batch  p95 s retried   vs the best static choice that is at least as fast
+  full                  35.1     (34.4-35.4)     1.0x  0.891    3.7    8.1      0%   
+  static@0.25          144.6   (141.6-146.2)     4.1x  0.882   15.2    1.9      0%   
+  static@0.15          220.0   (215.6-221.8)     6.3x  0.882   23.8    1.2      0%   
+  static@0.1           226.8   (224.9-227.0)     6.5x  0.857   22.7    0.9      0%   
+  static@0.07          253.0   (250.9-259.2)     7.2x  0.836   25.2    0.6      0%   
+  static@0.05          279.8   (278.1-283.9)     8.0x  0.748   27.3    0.5      0%   
+  task-aware@0.075     244.0   (238.4-245.8)     7.0x  0.854   23.5    0.7      0%   +0.007 [-0.006, +0.022]  (24% static@0.15 + 76% static@0.07)
+  cascade@0.075        174.2   (169.8-177.0)     5.0x  0.867   20.1    0.8     14%   -0.015 [-0.030, -0.000]  (5% full + 95% static@0.15)
+  task-aware@0.05      280.1   (274.3-280.3)     8.0x  0.747   26.6    0.5      0%   faster than every static setting
+  cascade@0.05         158.6   (156.0-159.3)     4.5x  0.806   21.4    0.8     31%   -0.077 [-0.106, -0.048]  (7% full + 93% static@0.15)
+
+=== natural short answers, KV pool 8192 tokens (288 MB) ===
+  policy               req/s         (range)  vs full  score  batch  p95 s retried   vs the best static choice that is at least as fast
+  full                  63.1     (63.0-63.1)     1.0x  0.891    7.7    4.3      0%   
+  static@0.25          201.8   (201.3-202.3)     3.2x  0.885   25.5    1.2      0%   
+  static@0.15          276.6   (178.4-278.1)     4.4x  0.878   37.3    0.8      0%   
+  static@0.1           254.6   (251.8-256.7)     4.0x  0.857   29.1    0.7      0%   
+  static@0.07          271.3   (270.9-275.4)     4.3x  0.836   31.0    0.6      0%   
+  static@0.05          304.1   (301.1-308.1)     4.8x  0.748   33.0    0.5      0%   
+  task-aware@0.075     264.7   (261.4-270.1)     4.2x  0.855   29.7    0.6      0%   -0.024 [-0.042, -0.007]  (12% static@0.25 + 88% static@0.15)
+  cascade@0.075        189.3   (187.4-189.8)     3.0x  0.864   24.1    0.7     14%   -0.021 [-0.039, -0.003]  (3% full + 97% static@0.25)
+  task-aware@0.05      286.3   (285.0-286.3)     4.5x  0.748   31.6    0.5      0%   -0.082 [-0.103, -0.060]  (63% static@0.15 + 37% static@0.05)
+  cascade@0.05         209.2   (209.0-209.6)     3.3x  0.803   31.7    0.7     31%   -0.081 [-0.113, -0.051]  (87% static@0.25 + 13% static@0.15)
+
+=== natural short answers, KV pool 16384 tokens (576 MB) ===
+  policy               req/s         (range)  vs full  score  batch  p95 s retried   vs the best static choice that is at least as fast
+  full                  70.1     (69.9-70.1)     1.0x  0.891   14.4    3.7      0%   
+  static@0.25          179.4   (179.2-179.6)     2.6x  0.885   37.6    1.2      0%   
+  static@0.15          227.2   (227.0-227.5)     3.2x  0.882   50.3    1.0      0%   
+  static@0.1           177.0   (176.8-177.0)     2.5x  0.857   34.0    0.8      0%   
+  static@0.07          185.4   (185.1-185.6)     2.6x  0.836   35.0    0.7      0%   
+  static@0.05          222.2   (221.9-222.5)     3.2x  0.748   33.7    0.6      0%   
+  task-aware@0.075     214.3   (212.8-214.8)     3.1x  0.855   33.4    0.8      0%   -0.027 [-0.045, -0.013]  (23% static@0.25 + 77% static@0.15)
+  cascade@0.075        145.3   (144.1-145.8)     2.1x  0.866   26.5    0.9     13%   -0.019 [-0.039, +0.001]  (15% full + 85% static@0.25)
+  task-aware@0.05      225.6   (224.7-225.7)     3.2x  0.749   34.3    0.6      0%   -0.133 [-0.168, -0.099]  (3% static@0.25 + 97% static@0.15)
+  cascade@0.05         152.8    (97.4-153.9)     2.2x  0.805   24.3    0.8     31%   -0.080 [-0.113, -0.049]  (11% full + 89% static@0.25)
+
+=== 64 tokens per request, KV pool 4096 tokens (144 MB) ===
+  policy               req/s         (range)  vs full  score  batch  p95 s retried   vs the best static choice that is at least as fast
+  full                   1.9       (1.9-1.9)     1.0x  0.889    4.2  147.7      0%   
+  static@0.25            7.0       (6.9-7.1)     3.6x  0.885   15.0   40.9      0%   
+  static@0.15            9.8       (9.7-9.8)     5.0x  0.878   21.4   28.7      0%   
+  static@0.1            12.5      (6.9-12.6)     6.4x  0.857   27.3   24.1      0%   
+  static@0.07           15.4     (15.3-15.5)     7.9x  0.836   33.3   19.5      0%   
+  static@0.05           17.1     (17.0-17.2)     8.8x  0.748   37.5   17.6      0%   
+  task-aware@0.075      13.8      (7.4-14.0)     7.1x  0.855   30.0   21.7      0%   +0.009 [-0.000, +0.020]  (47% static@0.1 + 53% static@0.07)
+  cascade@0.075         11.5     (11.5-11.7)     5.9x  0.864   28.4   23.9     14%   +0.001 [-0.017, +0.018]  (29% static@0.15 + 71% static@0.1)
+  task-aware@0.05       17.1     (17.1-17.3)     8.8x  0.748   37.5   17.5      0%   faster than every static setting
+  cascade@0.05          12.3     (12.3-12.6)     6.3x  0.802   35.6   22.2     31%   -0.056 [-0.084, -0.030]  (5% static@0.15 + 95% static@0.1)
+
+=== 64 tokens per request, KV pool 8192 tokens (288 MB) ===
+  policy               req/s         (range)  vs full  score  batch  p95 s retried   vs the best static choice that is at least as fast
+  full                   3.9       (3.9-3.9)     1.0x  0.889    8.8   72.8      0%   
+  static@0.25           12.5     (12.4-12.5)     3.2x  0.885   30.0   24.1      0%   
+  static@0.15           16.6     (10.5-16.7)     4.3x  0.878   42.9   18.1      0%   
+  static@0.1            19.0     (19.0-19.0)     4.9x  0.857   50.0   13.8      0%   
+  static@0.07           22.6     (14.6-22.7)     5.8x  0.836   60.0   13.3      0%   
+  static@0.05           27.8     (27.8-27.8)     7.2x  0.748   75.0   10.8      0%   
+  task-aware@0.075      22.4     (22.4-22.4)     5.8x  0.855   60.0   13.4      0%   +0.018 [+0.001, +0.037]  (3% static@0.15 + 97% static@0.07)
+  cascade@0.075         16.6     (11.9-16.6)     4.3x  0.867   48.7   16.0     14%   -0.011 [-0.027, +0.006]  (99% static@0.15 + 1% static@0.07)
+  task-aware@0.05       28.0     (28.0-28.0)     7.2x  0.746   75.0   10.7      0%   faster than every static setting
+  cascade@0.05          19.2     (19.2-19.2)     4.9x  0.803   65.3   13.5     31%   -0.054 [-0.078, -0.032]  (49% static@0.15 + 51% static@0.07)
+
+=== 64 tokens per request, KV pool 16384 tokens (576 MB) ===
+  policy               req/s         (range)  vs full  score  batch  p95 s retried   vs the best static choice that is at least as fast
+  full                   4.6       (4.6-4.6)     1.0x  0.889   17.6   62.7      0%   
+  static@0.25           13.8     (13.8-13.8)     3.0x  0.885   60.0   21.8      0%   
+  static@0.15           18.8     (18.7-18.8)     4.1x  0.877   75.0   16.0      0%   
+  static@0.1            24.2     (24.2-24.2)     5.2x  0.861  100.0   12.4      0%   
+  static@0.07           24.0     (24.0-24.1)     5.2x  0.836  100.0   12.5      0%   
+  static@0.05           30.3     (30.2-30.3)     6.5x  0.747  150.0    9.9      0%   
+  task-aware@0.075      24.7     (24.7-24.7)     5.3x  0.854  100.0   12.2      0%   +0.005 [-0.004, +0.012]  (90% static@0.1 + 10% static@0.05)
+  cascade@0.075         20.0     (19.9-20.0)     4.3x  0.866   85.2   12.9     14%   -0.007 [-0.023, +0.009]  (73% static@0.15 + 27% static@0.1)
+  task-aware@0.05       30.4     (30.4-30.5)     6.6x  0.748  150.0    9.9      0%   faster than every static setting
+  cascade@0.05          20.2     (20.2-20.3)     4.4x  0.803   98.0   12.7     31%   -0.070 [-0.099, -0.041]  (69% static@0.15 + 31% static@0.1)
