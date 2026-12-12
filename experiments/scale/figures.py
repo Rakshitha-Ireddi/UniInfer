@@ -1,4 +1,5 @@
-"""Figure for the v0.3 scale-up (light and dark), from results/v0.3-scale/scale_results.json.
+"""Figure for the v0.3 scale-up (light and dark), from results/v0.3-scale/check_matched_cost.json
+(budgets equal to what each static SnapKV ratio really costs).
 
     python experiments/scale/figures.py          # docs/figures/scale_snapkv_{light,dark}.png
 """
@@ -58,8 +59,8 @@ def fig_scale(theme, t, res, out):
                     zorder=3)
     a2.axhline(0, color=t["muted"], lw=1)
     a2.set_xticks(list(xs))
-    a2.set_xticklabels([f"{float(b) * 100:g}%" for b in budgets])
-    a2.set_xlabel("Average KV budget", color=t["ink2"], fontsize=9.5)
+    a2.set_xticklabels([f"{float(res['headroom'][b]['static_config'].split('@')[-1]):.0%}" for b in budgets])
+    a2.set_xlabel("KV budget = real cost of this static SnapKV ratio", color=t["ink2"], fontsize=9.5)
     a2.set_ylabel("Held-out score difference (95% CI)", color=t["ink2"], fontsize=10)
     a2.set_title("Held-out gains (5-fold × 3 seeds)", color=t["ink"], fontsize=10.5, loc="left")
     leg = a2.legend(frameon=False, fontsize=8.5, loc="upper left")
@@ -72,7 +73,7 @@ def fig_scale(theme, t, res, out):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--results", default=str(RES / "scale_results.json"))
+    ap.add_argument("--results", default=str(RES / "check_matched_cost.json"))
     ap.add_argument("--out", default=str(OUT))
     a = ap.parse_args()
     res = json.load(open(a.results))

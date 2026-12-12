@@ -47,11 +47,14 @@ The central research question: **what cheap signal tells us, before answering, t
 - ✅ **"Needs almost no KV" detector from request features:** near chance within a task (AUROC 0.43–0.66),
   and T1–T3 selectors still do not beat the task label on the SnapKV grid. The usable per-request signal is
   the cheap answer's confidence, which moves the focus to cascades with cheap escalation (v0.3).
+- 💡 **Why does Qwen2.5-VL have a cliff?** Separate tiling, position encoding and model size (for example SnapKV on
+  Qwen2-VL, or one model at several image sizes).
 - 📋 **Cliff-aware allocation:** model each task's score-vs-KV curve and place requests just above their
   cliff; compare with the Lagrangian oracle.
 - 🚧 **Scale and generalize:** ✅ 500 requests per dataset plus ChartQA on the SnapKV grid
   (`experiments/scale`): the cliff and the 4% task-aware gain hold; the KV-only cascade gain is about
-  1 point. 📋 InfoVQA and MathVista; second VLM (LLaVA-OneVision or InternVL); a 7B model.
+  1 point. ✅ Two more models, SmolVLM2-2.2B and Idefics3-8B (`experiments/models`): the cliff, PyramidKV's large loss
+  and the task-aware gain are specific to Qwen2.5-VL. 📋 InfoVQA and MathVista.
 - ✅ **Statistics:** bootstrap CIs in `analyze.py` (#4); paired tests vs task-aware and a shuffled control for cascades.
 
 ## v0.3: Make it real in serving 📋
@@ -65,6 +68,10 @@ The memory saving matters when many requests share a KV pool. Show it end to end
 - ✅ Batched decode with **heterogeneous per-request KV lengths** and admission control under a fixed KV-memory cap
   (`uniinfer.runtime.serving`, `experiments/serving`): SnapKV at 15% serves 4–6x more requests on the decode side.
 - ✅ **Escalation under load:** the cascade mostly ties or loses to simpler policies of equal throughput.
+- 📋 **Serving on a KV-tolerant model:** Idefics3-8B keeps 95% of its score at 3% KV, so a fixed pool could hold far more
+  requests than with Qwen.
+- 📋 **Multi-turn:** later turns read only the compressed cache, so every token pays for compression (`--refeed-last`
+  is the first step).
 - 💡 **Throughput-aware cascades:** fit thresholds on measured time × memory instead of peak memory.
 - 📋 Poisson arrivals and end-to-end serving (prefill included)
 - 📋 vLLM integration (paged KV plus per-request token budgets)
@@ -101,4 +108,5 @@ Bring weight compression in as a *static* axis that the per-request controller w
 1. Is fragility a property of the **image**, the **question**, or their **interaction**?
 2. Do visual-token pruning and KV eviction interact? (Is the best pair different from the best of each?)
 3. How much of the oracle gap is **irreducible** without running the full model?
-4. Do allocation policies transfer across models of different sizes?
+4. Do allocation policies transfer across models? First answer: which requests are fragile partly does (rank
+   correlation 0.50–0.61), how much KV a model needs does not (`experiments/models`).

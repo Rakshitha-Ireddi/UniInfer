@@ -1,0 +1,100 @@
+450 shared requests (docvqa=150, textvqa=150, mmbench=150)
+
+=== 1-2. SnapKV score and cliff (luck-free) ===
+
+--- Qwen2.5-VL-3B: uncompressed docvqa 0.911 (as output: 0.912)  textvqa 0.804 (as output: 0.804)  mmbench 0.847 (as output: 0.847)
+   KV kept  tokens          docvqa         textvqa         mmbench     score (share of uncompressed); tokens: median, DocVQA + TextVQA
+      1.00    1037   0.911 (100%)   0.804 (100%)   0.847 (100%)
+      0.50     518   0.911 (100%)   0.804 (100%)   0.847 (100%)
+      0.25     259   0.897 ( 98%)   0.804 (100%)   0.847 (100%)
+      0.15     156   0.877 ( 96%)   0.762 ( 95%)   0.847 (100%)
+      0.10     104   0.851 ( 93%)   0.713 ( 89%)   0.847 (100%)
+      0.09      93   0.829 ( 91%)   0.696 ( 86%)   0.847 (100%)
+      0.08      83   0.833 ( 91%)   0.673 ( 84%)   0.847 (100%)
+      0.07      73   0.811 ( 89%)   0.653 ( 81%)   0.847 (100%)
+      0.06      62   0.760 ( 83%)   0.593 ( 74%)   0.847 (100%)
+      0.05      52   0.702 ( 77%)   0.487 ( 60%)   0.847 (100%)
+      0.04      41   0.423 ( 46%)   0.418 ( 52%)   0.847 (100%)
+      0.03      31   0.283 ( 31%)   0.376 ( 47%)   0.847 (100%)
+      0.02      21   0.258 ( 28%)   0.340 ( 42%)   0.847 (100%)
+  docvqa: largest one-point step 5%->4% -0.279 [-0.347, -0.215]; mean of the others -0.045; smallest ratio keeping 90%: 8% [7%, 15%]
+  textvqa: largest one-point step 6%->5% -0.107 [-0.156, -0.062]; mean of the others -0.038; smallest ratio keeping 90%: 15% [8%, 15%]
+
+--- SmolVLM2-2.2B: uncompressed docvqa 0.798 (as output: 0.673)  textvqa 0.760 (as output: 0.760)  mmbench 0.780 (as output: 0.780)
+   KV kept  tokens          docvqa         textvqa         mmbench     score (share of uncompressed); tokens: median, DocVQA + TextVQA
+      1.00    1117   0.798 (100%)   0.760 (100%)   0.780 (100%)
+      0.50     558   0.784 ( 98%)   0.758 (100%)   0.780 (100%)
+      0.25     279   0.761 ( 95%)   0.749 ( 99%)   0.780 (100%)
+      0.15     168   0.738 ( 92%)   0.729 ( 96%)   0.780 (100%)
+      0.10     112   0.714 ( 90%)   0.684 ( 90%)   0.780 (100%)
+      0.09     101   0.701 ( 88%)   0.667 ( 88%)   0.780 (100%)
+      0.08      89   0.686 ( 86%)   0.660 ( 87%)   0.780 (100%)
+      0.07      78   0.684 ( 86%)   0.636 ( 84%)   0.780 (100%)
+      0.06      67   0.657 ( 82%)   0.627 ( 82%)   0.780 (100%)
+      0.05      56   0.631 ( 79%)   0.596 ( 78%)   0.780 (100%)
+      0.04      45   0.575 ( 72%)   0.551 ( 73%)   0.780 (100%)
+      0.03      34   0.500 ( 63%)   0.462 ( 61%)   0.780 (100%)
+      0.02      22   0.346 ( 43%)   0.364 ( 48%)   0.780 (100%)
+  docvqa: largest one-point step 3%->2% -0.154 [-0.212, -0.095]; mean of the others -0.031; smallest ratio keeping 90%: 15% [7%, 25%]
+  textvqa: largest one-point step 3%->2% -0.098 [-0.149, -0.047]; mean of the others -0.032; smallest ratio keeping 90%: 10% [8%, 15%]
+
+--- Idefics3-8B: uncompressed docvqa 0.853 (as output: 0.785)  textvqa 0.724 (as output: 0.724)  mmbench 0.853 (as output: 0.853)
+   KV kept  tokens          docvqa         textvqa         mmbench     score (share of uncompressed); tokens: median, DocVQA + TextVQA
+      1.00    2347   0.853 (100%)   0.724 (100%)   0.853 (100%)
+      0.50    1174   0.847 ( 99%)   0.724 (100%)   0.847 ( 99%)
+      0.25     587   0.846 ( 99%)   0.718 ( 99%)   0.847 ( 99%)
+      0.15     352   0.836 ( 98%)   0.711 ( 98%)   0.847 ( 99%)
+      0.10     235   0.832 ( 98%)   0.711 ( 98%)   0.847 ( 99%)
+      0.09     211   0.833 ( 98%)   0.711 ( 98%)   0.847 ( 99%)
+      0.08     188   0.826 ( 97%)   0.711 ( 98%)   0.847 ( 99%)
+      0.07     164   0.820 ( 96%)   0.704 ( 97%)   0.847 ( 99%)
+      0.06     141   0.809 ( 95%)   0.704 ( 97%)   0.853 (100%)
+      0.05     117   0.810 ( 95%)   0.698 ( 96%)   0.853 (100%)
+      0.04      94   0.809 ( 95%)   0.704 ( 97%)   0.853 (100%)
+      0.03      70   0.811 ( 95%)   0.691 ( 95%)   0.853 (100%)
+      0.02      47   0.748 ( 88%)   0.638 ( 88%)   0.853 (100%)
+  docvqa: largest one-point step 3%->2% -0.062 [-0.098, -0.030]; mean of the others -0.003; smallest ratio keeping 90%: 3% [2%, 3%]
+  textvqa: largest one-point step 3%->2% -0.053 [-0.089, -0.020]; mean of the others -0.003; smallest ratio keeping 90%: 3% [2%, 3%]
+
+=== 3. PyramidKV - SnapKV at equal memory, DocVQA + TextVQA (luck-free, paired 95% CI) ===
+  Qwen2.5-VL-3B  25%: -0.087 [-0.116, -0.058]  15%: -0.174 [-0.216, -0.133]  10%: -0.252 [-0.297, -0.209]  5%: -0.240 [-0.284, -0.198]
+  SmolVLM2-2.2B  25%: -0.026 [-0.041, -0.012]  15%: -0.031 [-0.055, -0.008]  10%: -0.051 [-0.081, -0.021]  5%: -0.117 [-0.153, -0.081]
+  Idefics3-8B    25%: -0.009 [-0.023, +0.003]  15%: -0.002 [-0.016, +0.012]  10%: -0.007 [-0.023, +0.008]  5%: +0.009 [-0.007, +0.026]
+
+=== 4. KV each request needs: rank correlation between models (within task) ===
+  Qwen2.5-VL-3B / SmolVLM2-2.2B (225 requests both answer): +0.61 [+0.50, +0.70]; given Qwen2.5-VL-3B's answer length +0.36 [+0.22, +0.49]
+      need vs Qwen2.5-VL-3B's answer length: Qwen2.5-VL-3B +0.71 [+0.62, +0.77], SmolVLM2-2.2B +0.57 [+0.45, +0.66]
+  Qwen2.5-VL-3B / Idefics3-8B (227 requests both answer): +0.52 [+0.42, +0.62]; given Qwen2.5-VL-3B's answer length +0.34 [+0.18, +0.48]
+      need vs Qwen2.5-VL-3B's answer length: Qwen2.5-VL-3B +0.69 [+0.61, +0.76], Idefics3-8B +0.44 [+0.32, +0.54]
+  SmolVLM2-2.2B / Idefics3-8B (214 requests both answer): +0.50 [+0.37, +0.60]; given SmolVLM2-2.2B's answer length +0.32 [+0.16, +0.45]
+      need vs SmolVLM2-2.2B's answer length: SmolVLM2-2.2B +0.56 [+0.45, +0.67], Idefics3-8B +0.47 [+0.35, +0.57]
+
+=== 5. First answer token also read from the compressed cache (luck-free) ===
+  Qwen2.5-VL-3B (450 requests; uncompressed answers equal to the normal run: 98.7%)
+      1.00  docvqa 0.911 -> 0.911   textvqa 0.804 -> 0.804   mmbench 0.847 -> 0.840
+      0.50  docvqa 0.911 -> 0.911   textvqa 0.804 -> 0.804   mmbench 0.847 -> 0.840
+      0.25  docvqa 0.897 -> 0.898   textvqa 0.804 -> 0.802   mmbench 0.847 -> 0.840
+      0.15  docvqa 0.877 -> 0.877   textvqa 0.762 -> 0.747   mmbench 0.847 -> 0.840
+      0.10  docvqa 0.851 -> 0.851   textvqa 0.713 -> 0.684   mmbench 0.847 -> 0.827
+      0.09  docvqa 0.829 -> 0.838   textvqa 0.696 -> 0.660   mmbench 0.847 -> 0.833
+      0.08  docvqa 0.833 -> 0.823   textvqa 0.673 -> 0.653   mmbench 0.847 -> 0.813
+      0.07  docvqa 0.811 -> 0.794   textvqa 0.653 -> 0.613   mmbench 0.847 -> 0.800
+      0.06  docvqa 0.760 -> 0.736   textvqa 0.593 -> 0.569   mmbench 0.847 -> 0.667
+      0.05  docvqa 0.702 -> 0.679   textvqa 0.487 -> 0.420   mmbench 0.847 -> 0.620
+      0.04  docvqa 0.423 -> 0.331   textvqa 0.418 -> 0.278   mmbench 0.847 -> 0.667
+      0.03  docvqa 0.283 -> 0.124   textvqa 0.376 -> 0.204   mmbench 0.847 -> 0.680
+      0.02  docvqa 0.258 -> 0.088   textvqa 0.340 -> 0.182   mmbench 0.847 -> 0.680
+  SmolVLM2-2.2B (450 requests; uncompressed answers equal to the normal run: 97.8%)
+      1.00  docvqa 0.798 -> 0.790   textvqa 0.760 -> 0.771   mmbench 0.780 -> 0.780
+      0.50  docvqa 0.784 -> 0.785   textvqa 0.758 -> 0.764   mmbench 0.780 -> 0.780
+      0.25  docvqa 0.761 -> 0.761   textvqa 0.749 -> 0.753   mmbench 0.780 -> 0.780
+      0.15  docvqa 0.738 -> 0.739   textvqa 0.729 -> 0.722   mmbench 0.780 -> 0.780
+      0.10  docvqa 0.714 -> 0.703   textvqa 0.684 -> 0.698   mmbench 0.780 -> 0.780
+      0.09  docvqa 0.701 -> 0.698   textvqa 0.667 -> 0.656   mmbench 0.780 -> 0.773
+      0.08  docvqa 0.686 -> 0.676   textvqa 0.660 -> 0.662   mmbench 0.780 -> 0.773
+      0.07  docvqa 0.684 -> 0.672   textvqa 0.636 -> 0.649   mmbench 0.780 -> 0.773
+      0.06  docvqa 0.657 -> 0.647   textvqa 0.627 -> 0.624   mmbench 0.780 -> 0.767
+      0.05  docvqa 0.631 -> 0.630   textvqa 0.596 -> 0.573   mmbench 0.780 -> 0.760
+      0.04  docvqa 0.575 -> 0.570   textvqa 0.551 -> 0.529   mmbench 0.780 -> 0.747
+      0.03  docvqa 0.500 -> 0.474   textvqa 0.462 -> 0.440   mmbench 0.780 -> 0.747
+      0.02  docvqa 0.346 -> 0.261   textvqa 0.364 -> 0.169   mmbench 0.780 -> 0.627

@@ -25,7 +25,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-experiments = ["datasets>=2.20", "qwen-vl-utils>=0.0.10", "scikit-learn>=1.4", "matplotlib>=3.8", "pandas", "tqdm"]
+experiments = ["datasets==5.0.1", "qwen-vl-utils>=0.0.10", "scikit-learn>=1.4", "matplotlib>=3.8", "pandas", "tqdm"]
 dev = ["pytest>=8", "ruff>=0.6", "scikit-learn>=1.4"]
 
 [project.urls]

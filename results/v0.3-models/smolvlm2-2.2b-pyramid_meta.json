@@ -1,0 +1,26 @@
+{
+  "model": "HuggingFaceTB/SmolVLM2-2.2B-Instruct",
+  "gpu": "NVIDIA RTX A5000",
+  "longest_edge": 1536,
+  "seed": 0,
+  "v_ratios": [
+    1.0
+  ],
+  "v_methods": [
+    "uniform",
+    "dissim"
+  ],
+  "kv_ratios": [
+    1.0,
+    0.25,
+    0.15,
+    0.1,
+    0.05
+  ],
+  "kv_methods": [
+    "pyramid"
+  ],
+  "refeed_last": false,
+  "torch": "2.5.1+cu121",
+  "datasets": "5.0.1"
+}

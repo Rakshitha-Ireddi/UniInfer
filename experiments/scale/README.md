@@ -36,6 +36,11 @@ The robustness checks in the results (also in `results/v0.3-scale/`):
 python experiments/scale/analyze.py --budgets 0.1501 --out results/v0.3-scale/check_b0.1501.json
 python experiments/scale/analyze.py --datasets textvqa,docvqa,mmbench --out results/v0.3-scale/check_3tasks.json
 python experiments/scale/analyze.py --ids-from results/v0.2-baselines/oracle_sweep.jsonl --out results/v0.3-scale/check_v02ids.json
+# budgets equal to what each static config really costs
+python experiments/scale/analyze.py --budgets 0.2505,0.1505,0.1005,0.0705,0.0505,0.0423,0.035 \
+    --out results/v0.3-scale/check_matched_cost.json
+python experiments/scale/analyze.py --budgets 0.2505,0.1505,0.1005,0.0705,0.0505,0.0411,0.0317 \
+    --datasets textvqa,docvqa,chartqa --out results/v0.3-scale/check_matched_cost_no_mmbench.json
 ```
 
 ## Results
@@ -62,7 +67,8 @@ pairs that were also run on an A5000. Against the fine 2–9% sweep, which ran o
 | MMBench | 0.850 | 0.850 | 0.850 | 0.850 | 0.850 | 0.850 | 0.850 | 0.850 |
 
 DocVQA's drop between 5% and 4% (0.70 → 0.44) reproduces v0.2 (0.70 → 0.43) on 500 requests. MMBench keeps
-every answer at 2% KV. ChartQA is the opposite of both: it loses quality **early** (−0.11 by 10%, where
+every answer at 2% KV, but only because its one-letter answer is produced by the prefill, before compression
+([`experiments/models/`](../models/README.md)). ChartQA is the opposite of both: it loses quality **early** (−0.11 by 10%, where
 DocVQA loses −0.06) but has no cliff, and it flattens out around 0.50 below 6%.
 
 ### 2. Oracle headroom
@@ -84,6 +90,19 @@ DocVQA staying above its cliff. Elsewhere the gain is 1–2 points.
 cache and the pre-registered rule (`cost ≤ budget + 1e-9`) rejects it. Static then falls back to 10%, which
 inflates task-aware − static at B = 0.15 to +0.033. With the budget set to 0.1501 the gain is
 +0.004 [+0.001, +0.008]. We report both and draw no conclusion from the 15% cell.
+
+**Correction: the 4% cell has the same problem, and it is larger.** SnapKV always keeps its 16-token window, so "4%"
+really costs 4.2% on average and the 4% budget rejects it. Static then falls back to 3%. With every budget set to what
+the static config really costs (`check_matched_cost.*`), and without MMBench (`check_matched_cost_no_mmbench.*`):
+
+| Static config | 25% | 15% | 10% | 7% | 5% | 4% | 3% |
+|---|---|---|---|---|---|---|---|
+| task-aware − static | −0.002 | +0.004 | +0.008 | +0.012 | +0.026 | **+0.057 [+0.045, +0.069]** | +0.027 |
+| same, without MMBench | −0.011 | −0.011 | −0.013 | −0.005 | +0.018 | **+0.082 [+0.065, +0.098]** | +0.036 |
+| cascade − shuffled | +0.004 | +0.005 | +0.010 | +0.005 | +0.013 | +0.019 | +0.007 |
+| same, without MMBench | −0.001 | +0.003 | +0.017 | +0.013 | +0.014 | +0.022 | +0.007 |
+
+So the gain at the cliff is **+0.057, not +0.097**. It does not depend on MMBench, but the small gains at 7–15% do.
 
 ### 4. Confidence cascades (memory freed before the retry)
 
@@ -113,7 +132,8 @@ ChartQA, against 0.847 on DocVQA and 0.801 on TextVQA. Numeric chart answers are
 
 ### What this changes
 
-- SnapKV's cliff, the headroom around it, and the 4% task-aware gain are robust to 3.3× the data.
+- SnapKV's cliff, the headroom around it, and a task-aware gain at 4% (+0.057 at matched cost) are robust to 3.3× the
+  data, on Qwen2.5-VL. Two other models have no cliff and no such gain ([`experiments/models/`](../models/README.md)).
 - Per-request confidence adds a real but small gain on KV-only grids (about 1 point). The claim
   "cascades add 2–4 points" holds only for v0.2's mixed grid and should not be quoted for cheap escalation.
 - A new task changes the picture: ChartQA degrades early and smoothly, so a per-task cliff model would

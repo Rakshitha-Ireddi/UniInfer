@@ -43,12 +43,22 @@ versions follow [SemVer](https://semver.org/).
   throughput under a KV cap; results in `results/v0.3-serving`, figure `serving_*.png`.
 - `uniinfer.compression.compress_kv_recent`: StreamingLLM-style attention-sink and recent-window
   KV eviction with exact token budgets, independent cache copies and CPU tests (#2).
+- SmolVLM2 and Idefics3 (`uniinfer.runtime.Idefics3Runner`, `load_runner`) on a model-independent `VLMRunner` base
+  (ADR-0012). `experiments/models` compares SnapKV and PyramidKV on three models; results in `results/v0.3-models`,
+  figure `models_*.png` (#20).
+- `sweep.py --refeed-last` (`VLMRunner.refeed_last`): read the first answer token from the compressed cache too.
+- `sweep.py --ids-from`: run exactly the requests of an earlier sweep. `experiments/scale/analyze.py --strip-period`.
+
+### Changed
+- `datasets` is pinned to 5.0.1: its streaming shuffle differs between versions, so a seed alone does not fix the requests.
 
 ### Fixed
 - `experiments/escalation/run.py` checks the `--exclude` path before loading the model, and `--check`
   no longer needs it.
 
 ### Verified
+- Both gates pass on SmolVLM2-2.2B and Idefics3-8B. After the runtime split, Qwen2.5-VL reproduces the published sweep
+  (780/780 answers and confidences on 60 requests).
 - `--check-attn`: ATTENTION PASS (worst relative error 0.0117 over 36 layers × 6 samples, RTX A5000).
 - `--check`: EQUIVALENCE PASS with the modified prefill. The v0.1 analysis reproduces byte-for-byte.
 - All baseline sweeps (RTX A5000) reproduce every shared prediction: 12600/12600 with v0.1 and every
@@ -93,6 +103,11 @@ versions follow [SemVer](https://semver.org/).
 - Throughput under a KV cap (decode side, A5000): SnapKV at 15% serves 4.2–6.3x more requests than uncompressed for
   about 1 point of score. Confidence cascades mostly tie or lose to simpler policies of equal throughput. This
   corrects the earlier cascade gains, which hold for peak memory per request.
+- SnapKV's cliff and PyramidKV's large loss are specific to Qwen2.5-VL. At 3% KV on DocVQA, Qwen keeps 31% of its score,
+  SmolVLM2 63% and Idefics3 95%. Task-aware allocation helps on neither of the other two models.
+- **Correction:** MMBench's insensitivity to KV is by construction (its one-letter answer comes from the prefill).
+- **Correction:** the task-aware gain at 4% on 2000 requests is +0.057 [+0.045, +0.069] at matched cost, not +0.097;
+  the 4% budget had excluded the 4% static config, which really costs 4.2%.
 
 ## [0.2.0] - 2026-11-12
 
