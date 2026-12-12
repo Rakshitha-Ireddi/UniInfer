@@ -57,7 +57,7 @@ These are what make results here trustworthy. Please hold your PRs to them:
 2. Add CPU tests: budget respected, protected tokens kept (sinks and the 16-token observation window), input
    unchanged, kept tokens in position order.
 3. Wire it in behind a name:
-   - **KV operator:** add a branch to `QwenVLRunner.compress()` and the name to `KV_METHODS`. If it needs
+   - **KV operator:** add a branch to `VLMRunner.compress()` and the name to `KV_METHODS`. If it needs
      attention scores, request query capture (see how `snapkv` and `pyramid` do it).
    - **Visual operator:** add the name to `METHODS` in `visual_tokens.py`; `keep_mask()` passes attention
      scores for attention-guided methods.

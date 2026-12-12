@@ -12,7 +12,7 @@ then learns to spend a fixed memory budget where it matters.*
 ![Python](https://img.shields.io/badge/python-3.10%20%7C%203.11-blue)
 ![Status](https://img.shields.io/badge/status-v0.1%20research%20preview-orange)
 
-[Results](#results-v01) · [v0.2 cascades](#results-v02-confidence-cascades) · [v0.2 baselines](#results-v02-strong-baselines) · [How it works](#how-it-works) · [Quickstart](#quickstart) · [Reproduce](#reproduce-the-paper-numbers) · [Roadmap](ROADMAP.md) · [Design decisions](docs/adr/README.md) · [Contributing](CONTRIBUTING.md)
+[Results](#results-v01) · [Three models](#results-v03-three-models) · [v0.2 cascades](#results-v02-confidence-cascades) · [v0.2 baselines](#results-v02-strong-baselines) · [How it works](#how-it-works) · [Quickstart](#quickstart) · [Reproduce](#reproduce-the-paper-numbers) · [Roadmap](ROADMAP.md) · [Design decisions](docs/adr/README.md) · [Contributing](CONTRIBUTING.md)
 
 </div>
 
@@ -131,16 +131,17 @@ mild pruning.
 
 PyramidKV, which gives lower layers more of the same budget, is **worse than SnapKV by 6 to 17 points** at
 equal memory (paired CIs exclude 0; DocVQA −0.40 at 5%). A flat pyramid reproduces SnapKV exactly, so this is
-the per-layer split, not a bug: the upper layers of Qwen2.5-VL still need the visual evidence.
+the per-layer split, not a bug: the upper layers of Qwen2.5-VL still need the visual evidence. **This is specific to
+Qwen** (Finding 19).
 
 **Finding 8: SnapKV has a cliff, and the headroom comes back around it.** DocVQA falls from 0.70 to 0.43
-between 5% and 4% of the KV cache, while MMBench is unchanged even at 2%. The oracle still keeps full quality
+between 5% and 4% of the KV cache, while MMBench is unchanged even at 2% (by construction: Finding 20). The oracle still keeps full quality
 by giving MMBench's memory to the fragile requests, so the gap peaks at the cliff: **+0.176 [+0.146, +0.210]
 at 5%** and **+0.344 [+0.282, +0.366] at 4%**.
 
 **Finding 9: task-aware allocation pays off only near the cliff.** Held out, it is about 1.3 points *worse*
 than one static SnapKV config at 25% memory and above, and **+0.102 [+0.076, +0.127] better at 4%**, by
-moving MMBench to about 2% KV. Gains that a coarse grid suggested at 7.5–10% mostly vanish with 1-point
+moving MMBench to about 2% KV (**+0.064** on KV-only configs at matched cost: see Finding 12). Gains that a coarse grid suggested at 7.5–10% mostly vanish with 1-point
 SnapKV steps.
 
 <picture>
@@ -181,7 +182,8 @@ write-up: [`experiments/scale/`](experiments/scale/README.md).
 
 **Finding 12: the cliff and the 4% gain hold, and the new task behaves differently.** DocVQA again falls from
 0.70 to 0.44 between 5% and 4% KV, MMBench again keeps every answer at 2%, and held-out task-aware allocation
-is again **+0.097 [+0.086, +0.109] better than static at 4%**. ChartQA has no cliff: it loses quality early
+beats static at 4%, by **+0.057 [+0.045, +0.069]**. (We first reported +0.097. SnapKV's 16-token window makes "4%" cost
+4.2%, so the 4% budget had pushed static down to 3%.) ChartQA has no cliff: it loses quality early
 (0.738 → 0.626 at 10%) and flattens out near 0.50.
 
 **Finding 13: per-request confidence helps, but by about 1 point, not 2–4.** A confidence cascade (memory
@@ -237,6 +239,33 @@ Against simpler policies of equal throughput, the cascade ties or loses. Stoppin
 Findings 6, 10, 14 and 15**, whose gains hold for peak memory per request. For serving, one SnapKV ratio around
 10–15%, or one per task, is the better choice.
 
+## Results (v0.3): three models
+
+Everything above is Qwen2.5-VL-3B. We ran the same 450 requests on **SmolVLM2-2.2B** and **Idefics3-8B**, which share
+neither language model nor vision encoder with it. Full write-up: [`experiments/models/`](experiments/models/README.md).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/figures/models_dark.png">
+  <img alt="Share of the uncompressed score kept vs KV kept for three models on DocVQA and TextVQA, and MMBench with the first token read from the prefill or from the compressed cache" src="docs/figures/models_light.png">
+</picture>
+
+**Finding 18: the cliff belongs to Qwen, not to SnapKV.** At 3% KV on DocVQA, Qwen keeps 31% of its score, SmolVLM2 63%
+and **Idefics3 95%**. Only Qwen has a sudden drop. The number of tokens left does not explain it: with about 45 tokens,
+the three keep 46%, 72% and 88%. **How far a KV cache can shrink has to be measured per model.**
+
+**Finding 19: two earlier results do not generalize.** PyramidKV loses 9–25 points on DocVQA and TextVQA on Qwen,
+3–12 on SmolVLM2 and nothing measurable on Idefics3. Task-aware allocation beats one SnapKV ratio only around Qwen's
+cliff, and at no budget on the other two models.
+
+**Finding 20: MMBench only looked immune.** Its answer is one letter, and the first token comes from the prefill, before
+compression, so its score cannot change. When the first token is read from the compressed cache as well, Qwen's MMBench
+score falls from 0.84 to 0.62 at 5% KV. In single-turn serving the first token really is free, but this is not
+robustness to compression.
+
+**Finding 21: fragile requests are partly the same for every model.** The KV a request needs correlates between
+unrelated models (rank correlation 0.50–0.61, and 0.32–0.36 after removing the effect of answer length). Answer length
+is the strongest factor: each extra token reads the compressed cache once more.
+
 ## How it works
 
 ```mermaid
@@ -254,7 +283,7 @@ flowchart LR
 
 | Component | Module | Notes |
 |---|---|---|
-| Runtime | [`uniinfer.runtime.QwenVLRunner`](src/uniinfer/runtime/qwen25vl.py) | Own prefill/decode loop that keeps M-RoPE positions correct after pruning; **token-identical to HF `generate()`** when uncompressed ([ADR-0003](docs/adr/0003-custom-prefill-decode-loop.md)) |
+| Runtime | [`uniinfer.runtime.VLMRunner`](src/uniinfer/runtime/base.py), one subclass per model | Own prefill/decode loop that keeps M-RoPE positions correct after pruning; **token-identical to HF `generate()`** when uncompressed ([ADR-0003](docs/adr/0003-custom-prefill-decode-loop.md)) |
 | Visual tokens | [`uniinfer.compression.select_visual_tokens`](src/uniinfer/compression/visual_tokens.py) | `uniform`, `dissim` (drop redundant/background patches) |
 | KV cache | [`uniinfer.compression.compress_kv_l2norm`](src/uniinfer/compression/kv_cache.py) | Attention-free L2-norm eviction; keeps sinks and question tail |
 | Selector | [`uniinfer.controller.BudgetedSelector`](src/uniinfer/controller/selector.py) | Gradient-boosted quality predictor plus Lagrangian budget allocation ([ADR-0005](docs/adr/0005-cost-model-and-budgeted-selection.md)) |
@@ -305,6 +334,8 @@ python experiments/escalation/transfer.py    # the plan replayed on 1050 held-ou
 python experiments/escalation/figures.py
 python experiments/serving/analyze.py        # v0.3 throughput under a KV cap
 python experiments/serving/figures.py
+python experiments/models/analyze.py         # v0.3 SnapKV and PyramidKV on three models
+python experiments/models/figures.py
 ```
 
 Regenerate the raw results on a GPU (about 25 min for the sweep, 3 min for features, on one A5000):
@@ -322,7 +353,7 @@ The method and protocol are in [`experiments/oracle/README.md`](experiments/orac
 
 ```text
 src/uniinfer/          installable library
-  runtime/             Qwen2.5-VL runner with explicit prefill / compress / decode; cheap escalation; batched serving
+  runtime/             explicit prefill / compress / decode (Qwen2.5-VL, SmolVLM2, Idefics3); escalation; batched serving
   compression/         visual-token selection, KV-cache eviction
   controller/          budgeted per-request config selection
   metrics.py data.py   task metrics, benchmark loaders and prompts
@@ -332,6 +363,7 @@ experiments/baselines/ v0.2 study: SnapKV, PyramidKV, FastV-style baselines; cas
 experiments/escalation/ v0.3: cheap escalation, end to end on new requests
 experiments/scale/     v0.3: 2000 requests and a fourth task
 experiments/serving/   v0.3: throughput under a fixed KV-memory cap
+experiments/models/    v0.3: SnapKV and PyramidKV on three models; first-token protocol
 results/v0.1-oracle/   committed raw results + reports (reproducible on CPU)
 results/v0.2-cascade/  same requests + per-config confidence
 results/v0.2-baselines*/ same requests x 149 configs with attention-guided operators
@@ -344,11 +376,14 @@ tests/                 CPU unit tests (run in CI)
 
 ## Limitations (read before citing)
 
-- One model (Qwen2.5-VL-3B), greedy decoding, batch size 1. v0.1–v0.2 use 150 requests per dataset; the
+- Greedy decoding. Findings 1–17 use one model (Qwen2.5-VL-3B), and Findings 18–19 show that some are specific to it.
+  v0.1–v0.2 use 150 requests per dataset; the
   v0.3 scale-up (500 per dataset, 4 tasks) re-tests only the KV-only SnapKV grid.
 - v0.1 and the first v0.2 cascade study use simple operators. With SnapKV the headroom at ≥15% memory
   mostly disappears (Findings 7–11). FastV is a pre-prefill variant; SparseVLM, VisionZip and Ada-KV are
   not yet tested.
+- The first answer token comes from the prefill, so one-token answers (MMBench) cannot lose score to KV compression.
+  Averages that include MMBench understate the damage (Finding 20).
 - Many budgets and comparisons are reported. Every one is shown with its CI, and the confidence signal was
   fixed before the SnapKV cascade runs.
 - Outside `experiments/serving`, cost is relative KV memory per request, which does not predict throughput for
@@ -361,7 +396,7 @@ tests/                 CPU unit tests (run in CI)
 |---|---|---|
 | **v0.1** | Oracle study plus first learned selector | ✅ released |
 | **v0.2** | Close the oracle gap with per-request signals; strong baselines; second VLM | 🚧 cascades, strong baselines and cascades on SnapKV done |
-| **v0.3** | Serving: cheap escalation, batched decode with heterogeneous budgets, vLLM integration, throughput under memory caps | 🚧 cheap escalation, 2000-request scale-up and batched decode under a KV cap done |
+| **v0.3** | Serving: cheap escalation, batched decode with heterogeneous budgets, vLLM integration, throughput under memory caps | 🚧 cheap escalation, 2000-request scale-up and batched decode under a KV cap and a three-model comparison done |
 | **v0.4** | Compression foundation: INT4/INT8 weights (AWQ/GPTQ), KV quantization, Triton kernels | 📋 planned |
 | **v1.0** | Benchmark suite plus paper | 📋 planned |
 

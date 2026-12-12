@@ -85,8 +85,10 @@ stratified request bootstraps (2000 replicates). Full output:
 | 2% | | 0.479 | 0.258 | 0.333 | 0.847 |
 
 Uncompressed: 0.855 (DocVQA 0.912, TextVQA 0.804, MMBench 0.847). L2-norm loses 0.27 at 25%; SnapKV loses
-0.005. DocVQA collapses between 5% and 4% of the KV cache. **MMBench is untouched even at 2%**: the answer is
-a letter, and the options sit in the observation window that SnapKV always keeps. Visual-token pruning
+0.005. DocVQA collapses between 5% and 4% of the KV cache. **MMBench is untouched even at 2%, by
+construction**: the answer is one letter, and the first token comes from the prefill, before compression. With the
+first token read from the compressed cache it falls from 0.84 to 0.62 at 5% ([`experiments/models/`](../models/README.md)).
+The cliff and PyramidKV's large loss are also specific to Qwen2.5-VL. Visual-token pruning
 (FastV-style or not) costs more than SnapKV at every matched ratio; FastV-style beats uniform and redundancy
 pruning only at 75% kept (0.842 vs 0.824 and 0.834).
 

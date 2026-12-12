@@ -33,6 +33,7 @@ from predictor import evaluate  # noqa: E402
 from run_cascade import confidence_matrices, discrimination, shuffle_within  # noqa: E402
 
 from uniinfer.controller import best_static_config  # noqa: E402
+from uniinfer.metrics import anls  # noqa: E402
 from uniinfer.stats import (  # noqa: E402,E501
     best_static_replicates,
     bootstrap_weights,
@@ -138,10 +139,15 @@ def main():
     ap.add_argument("--seeds", type=int, default=3)
     ap.add_argument("--datasets", default=None, help="comma-separated subset of tasks (default: all)")
     ap.add_argument("--ids-from", default=None, help="keep only requests whose id is in this sweep jsonl")
+    ap.add_argument("--strip-period", action="store_true",
+                    help="rescore DocVQA without a trailing period (models that end every answer with one)")
     a = ap.parse_args()
     budgets = [float(b) for b in a.budgets.split(",")]
     recs, keys, S, C, ds = load_sweep(a.sweep)
     recs, keys, S, C = kv_only(recs, keys, S, C)
+    if a.strip_period:
+        for i in np.flatnonzero(ds == "docvqa"):
+            S[i] = [anls(c["pred"].rstrip().removesuffix("."), recs[i]["answers"]) for c in recs[i]["configs"]]
     m = np.ones(len(S), bool)
     if a.datasets:
         m &= np.isin(ds, a.datasets.split(","))

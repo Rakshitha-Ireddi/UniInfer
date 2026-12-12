@@ -134,6 +134,16 @@ def visual_attention_scores(cache: DynamicCache, queries: dict, image_mask: torc
     return p.mean(dim=(0, 1, 2))[image_mask]
 
 
+def _rotate(attn, q: torch.Tensor, cos: torch.Tensor, sin: torch.Tensor) -> torch.Tensor:
+    """Apply the model's own rotary embedding: 3-D M-RoPE for Qwen2.5-VL, 1-D RoPE for Llama-style models."""
+    section = (getattr(attn, "rope_scaling", None) or {}).get("mrope_section")
+    if section is not None:
+        from transformers.models.qwen2_5_vl.modeling_qwen2_5_vl import apply_multimodal_rotary_pos_emb
+        return apply_multimodal_rotary_pos_emb(q, q, cos, sin, section)[0]
+    from transformers.models.llama.modeling_llama import apply_rotary_pos_emb
+    return apply_rotary_pos_emb(q, q, cos, sin)[0]
+
+
 class WindowQueryCapture:
     """Context manager: during a prefill, store the RoPE'd queries of the last `window` positions per layer.
 
@@ -144,10 +154,7 @@ class WindowQueryCapture:
     """
 
     def __init__(self, model, window: int = WINDOW):
-        from transformers.models.qwen2_5_vl.modeling_qwen2_5_vl import apply_multimodal_rotary_pos_emb
-
-        self._rope = apply_multimodal_rotary_pos_emb
-        self.layers = model.model.layers
+        self.layers = getattr(model.model, "text_model", model.model).layers
         self.window = window
         self.queries: dict[int, torch.Tensor] = {}
         self._handles = []
@@ -159,7 +166,7 @@ class WindowQueryCapture:
         W = self.window
         q = mod.q_proj(h[:, -W:]).view(h.shape[0], W, -1, mod.head_dim).transpose(1, 2)
         cos, sin = kwargs["position_embeddings"]
-        q, _ = self._rope(q, q, cos[..., -W:, :], sin[..., -W:, :], mod.rope_scaling["mrope_section"])
+        q = _rotate(mod, q, cos[..., -W:, :], sin[..., -W:, :])
         self.queries[mod.layer_idx] = q.detach()
 
     def __enter__(self):
