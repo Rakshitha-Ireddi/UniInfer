@@ -34,6 +34,12 @@ $S --kv-methods pyramid --kv-ratios 1.0,0.25,0.15,0.1,0.05 --out results/v0.3-mo
 $S --kv-methods snapkv --kv-ratios $K --refeed-last --out results/v0.3-models/smolvlm2-2.2b-refeed.jsonl
 python experiments/models/analyze.py > results/v0.3-models/models_analysis.txt    # CPU, about 1 min
 python experiments/models/figures.py
+M=Qwen/Qwen2.5-VL-3B-Instruct            # section 6: image size and model size
+S="python experiments/oracle/sweep.py --ids-from results/v0.2-pyramid/oracle_sweep.jsonl --v-ratios 1.0 --kv-methods snapkv --kv-ratios $K"
+$S --model $M --max-pixels 200704 --out results/v0.3-models/qwen2.5-vl-3b-px256.jsonl
+$S --model $M --max-pixels 3211264 --out results/v0.3-models/qwen2.5-vl-3b-px4096.jsonl
+$S --model Qwen/Qwen2.5-VL-7B-Instruct --out results/v0.3-models/qwen2.5-vl-7b.jsonl
+python experiments/models/cliff.py > results/v0.3-models/cliff_analysis.txt
 ```
 
 ## Results
@@ -117,10 +123,31 @@ correlate it between models (ranked within task):
 of the compressed cache. What remains after length is still shared by unrelated models, so fragility is partly a property
 of the request.
 
+### 6. Where Qwen's cliff comes from: a token floor, not a ratio
+
+[`cliff.py`](cliff.py) re-runs Qwen2.5-VL-3B with images capped at 256 and 4096 visual patches (default 1024), and
+Qwen2.5-VL-7B at the default size, on the same 300 DocVQA and TextVQA requests. The cliff is where the score first
+falls below 75% of the uncompressed score:
+
+| Qwen2.5-VL | Median prompt (DocVQA) | DocVQA cliff | TextVQA cliff |
+|---|:-:|:-:|:-:|
+| 3B, small images | 290 tokens | 25% → 15% (72 → 44 tokens) | 25% → 15% (70 → 42 tokens) |
+| 3B, default | 1045 tokens | 5% → 4% (52 → 42 tokens) | 7% → 6% (72 → 62 tokens) |
+| 3B, large images | 4071 tokens | none down to 2% (81 tokens) | 7% → 6% (72 → 62 tokens) |
+| 7B, default | 1045 tokens | 5% → 4% (52 → 42 tokens) | 5% → 4% (51 → 41 tokens) |
+
+**The cliff moves with the image and stays at about 40–70 tokens.** Qwen needs that many KV tokens to answer, however
+large the image (TextVQA images rarely reach the large cap, so they do not move). Its cliff appears at 4–5% only
+because the default image gives about 1000 tokens. The 7B model has the same floor but degrades more gently above it.
+SmolVLM2 and Idefics3 keep 72% and 88% of their DocVQA score with about 45 tokens, so the floor is lower for them.
+
+A per-request rule built on this ("never fewer than F tokens") did not beat static SnapKV on our coarse grid of ratios,
+so we do not report it as a method.
+
 ## Limits
 
-- Three models that differ in many ways at once, so this shows that the cliff is not universal, not why.
+- Three model families that differ in many ways at once. Section 6 explains where Qwen's cliff sits, not why the
+  other families need fewer tokens.
 - 150 requests per task; one SnapKV window (16) and pooling setting for every model.
 - Idefics3's strict-protocol run was not done.
-- The serving and escalation experiments still use Qwen only. Idefics3 suggests much larger throughput gains are
-  possible on some models, which is untested.
+- Escalation still uses Qwen only. Serving on all three models: [`experiments/serving/`](../serving/README.md).

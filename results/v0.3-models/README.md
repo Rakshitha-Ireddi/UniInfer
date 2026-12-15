@@ -10,7 +10,9 @@ The 450 v0.1/v0.2 requests on SmolVLM2-2.2B and Idefics3-8B, plus a stricter fir
 | `*-refeed.jsonl` | SnapKV grid with the first answer token read from the compressed cache (`--refeed-last`), also for Qwen2.5-VL-3B |
 | `*_meta.json` | Model, GPU, image size, grid, library versions |
 | `models_analysis.txt`, `models_results.json` | Output of `experiments/models/analyze.py` |
+| `qwen2.5-vl-3b-px256.jsonl`, `qwen2.5-vl-3b-px4096.jsonl`, `qwen2.5-vl-7b.jsonl` | Qwen at other image sizes and at 7B (SnapKV grid) |
+| `cliff_analysis.txt`, `cliff_results.json` | Output of `experiments/models/cliff.py` |
 | `allocation/` | `experiments/scale/analyze.py --strip-period` per model, with budgets equal to the static configs' real cost |
 
 Scores inside the sweep files are uncorrected; the DocVQA trailing-period fix is applied in the analysis. Hardware: one
-RTX A5000. No request hit an error or OOM.
+RTX A5000. No request hit an error or OOM. Qwen2.5-VL-7B passed both gates (worst attention error 0.0027).
