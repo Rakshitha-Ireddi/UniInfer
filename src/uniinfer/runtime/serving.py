@@ -3,7 +3,9 @@
 Padding every cache to the longest one in the batch would give back the memory that per-request compression
 saves. Instead the batch is decoded as ONE packed sequence: the pool is a fixed array of KV slots, each request
 owns exactly the slots it needs (scattered, any order), and a 4-D attention mask hides everyone else's.
-Positions are already baked into the cached keys (RoPE), so slot order does not matter.
+Positions are already baked into the cached keys (RoPE), so slot order does not matter. Any model whose forward
+takes `input_ids`, `position_ids` and a 4-D mask works: Qwen2.5-VL (3-D M-RoPE ids) and Idefics3-style models
+(ordinary 1-D ids).
 
 `serve` is a small continuous-batching loop on top: first come first served, a request is admitted once its
 prompt KV plus its maximum answer length fit in the pool, and it may carry a second, larger cache to retry with
@@ -18,14 +20,15 @@ from collections import deque
 from dataclasses import dataclass, field
 
 import torch
-from transformers.cache_utils import DynamicCache
+from transformers.cache_utils import Cache, DynamicCache
 
 
-class KVPool:
+class KVPool(Cache):
     """`capacity` KV slots shared by all requests. Quacks like a transformers cache during a decode step."""
 
     def __init__(self, n_layers: int, n_kv_heads: int, head_dim: int, capacity: int, dtype=torch.bfloat16,
                  device="cpu"):
+        super().__init__()
         shape = (n_layers, n_kv_heads, capacity, head_dim)
         self.k = torch.zeros(shape, dtype=dtype, device=device)
         self.v = torch.zeros(shape, dtype=dtype, device=device)
@@ -124,6 +127,11 @@ class _Active:
     logprobs: list
 
 
+def _position_ids(model, pos: torch.Tensor) -> torch.Tensor:
+    """(n,) positions of the packed tokens -> the model's layout: (3, 1, n) for M-RoPE, else (1, n)."""
+    return pos.view(1, 1, -1).expand(3, 1, -1) if hasattr(model, "get_rope_index") else pos.view(1, -1)
+
+
 def _answer(a: _Active, eos: set) -> tuple[list, float]:
     n = min(len(a.tokens), a.job.answer_max or a.job.max_new)
     for i in range(n):
@@ -202,7 +210,7 @@ def serve(model, pool: KVPool, jobs: list[Job], eos: set, max_batch: int = 128,
         rix = torch.tensor([a.row for a in active], device=dev)
         mask[rix, cur] = 0
         pool._cur = cur
-        out = model(input_ids=ids, position_ids=pos.view(1, 1, -1).expand(3, 1, -1),
+        out = model(input_ids=ids, position_ids=_position_ids(model, pos),
                     attention_mask=mask[rix, :pool.high][None, None], past_key_values=pool, use_cache=True)
         logits = out.logits[0].float()
         nxt = logits.argmax(-1)

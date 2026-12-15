@@ -1,7 +1,12 @@
 """Packed decoding in a shared KV pool must give each request exactly its own batch-1 answer (CPU, float32)."""
 import pytest
 import torch
-from transformers import Qwen2_5_VLConfig, Qwen2_5_VLForConditionalGeneration
+from transformers import (
+    Qwen2_5_VLConfig,
+    Qwen2_5_VLForConditionalGeneration,
+    SmolVLMConfig,
+    SmolVLMForConditionalGeneration,
+)
 from transformers.cache_utils import DynamicCache
 
 from uniinfer.runtime.serving import Job, KVPool, serve, stack_cache
@@ -9,8 +14,7 @@ from uniinfer.runtime.serving import Job, KVPool, serve, stack_cache
 LAYERS, HKV, D, VOCAB = 3, 2, 8, 97
 
 
-@pytest.fixture(scope="module")
-def model():
+def _qwen():
     torch.manual_seed(0)
     cfg = Qwen2_5_VLConfig(
         vocab_size=VOCAB, hidden_size=32, intermediate_size=64, num_hidden_layers=LAYERS, num_attention_heads=4,
@@ -22,13 +26,36 @@ def model():
     return Qwen2_5_VLForConditionalGeneration._from_config(cfg, attn_implementation="sdpa").float().eval()
 
 
+def _smolvlm():
+    """Idefics3-style: Llama language model with ordinary 1-D positions."""
+    torch.manual_seed(0)
+    cfg = SmolVLMConfig(
+        image_token_id=VOCAB - 1, scale_factor=2, pad_token_id=0,
+        vision_config=dict(hidden_size=16, intermediate_size=32, num_hidden_layers=1, num_attention_heads=2,
+                           image_size=28, patch_size=7),
+        text_config=dict(model_type="llama", vocab_size=VOCAB, hidden_size=32, intermediate_size=64,
+                         num_hidden_layers=LAYERS, num_attention_heads=4, num_key_value_heads=HKV, pad_token_id=0,
+                         bos_token_id=None, eos_token_id=None))
+    return SmolVLMForConditionalGeneration._from_config(cfg, attn_implementation="sdpa").float().eval()
+
+
+@pytest.fixture(scope="module")
+def model():
+    return _qwen()
+
+
+def _pos(model, p, n=1):
+    """Position ids for n tokens starting at p, in the model's layout."""
+    ar = torch.arange(p, p + n)
+    return ar.view(1, 1, -1).expand(3, 1, -1) if hasattr(model, "get_rope_index") else ar.view(1, -1)
+
+
 @torch.inference_mode()
 def _prompt(model, L, keep, seed):
     """Prefill L random tokens, keep only some KV entries (different per head, like SnapKV)."""
     g = torch.Generator().manual_seed(seed)
     ids = torch.randint(0, VOCAB - 5, (1, L), generator=g)
-    pos = torch.arange(L).view(1, 1, -1).expand(3, 1, -1)
-    out = model(input_ids=ids, position_ids=pos, attention_mask=torch.ones(1, L, dtype=torch.long),
+    out = model(input_ids=ids, position_ids=_pos(model, 0, L), attention_mask=torch.ones(1, L, dtype=torch.long),
                 past_key_values=DynamicCache(), use_cache=True)
     c = DynamicCache()
     for li, (k, v) in enumerate(zip(out.past_key_values.key_cache, out.past_key_values.value_cache)):
@@ -47,7 +74,7 @@ def _alone(model, cache, first, L, n_new):
     toks, lps = [first], []
     for t in range(n_new - 1):
         n = c.get_seq_length()
-        o = model(input_ids=torch.tensor([[toks[-1]]]), position_ids=torch.full((3, 1, 1), L + t),
+        o = model(input_ids=torch.tensor([[toks[-1]]]), position_ids=_pos(model, L + t),
                   attention_mask=torch.ones(1, n + 1, dtype=torch.long), past_key_values=c, use_cache=True)
         lp = torch.log_softmax(o.logits[0, -1], -1)
         toks.append(int(lp.argmax()))
@@ -80,6 +107,15 @@ def test_packed_decode_matches_batch_one(model, capacity):
     assert st.peak_slots <= capacity and pool.used == 0 and pool.high == 0
     if capacity == 400:
         assert st.mean_active == len(jobs)
+
+
+def test_packed_decode_with_1d_positions():
+    m = _smolvlm()
+    jobs, ref = _jobs(m)
+    st = serve(m, KVPool(LAYERS, HKV, D, 80, dtype=torch.float32), jobs, eos=set())
+    for i, (toks, conf) in ref.items():
+        assert st.results[i].tokens == toks
+        assert st.results[i].min_logprob == pytest.approx(conf, abs=1e-4)
 
 
 def test_retry_uses_the_second_cache(model):
