@@ -1,0 +1,54 @@
+
+=== Qwen/Qwen2.5-VL-3B-Instruct: 36 KB of KV per token, so the 1024 MB pool holds 29127 tokens; mean prompt 790 tokens (28 MB); 150 requests x 4 copies; encode + prefill 0.90 s per request (not timed below)
+  natural short answers:
+    KV kept    req/s           (range)  x full  batch  score    vs uncompressed [95% CI]
+       100%    62.18 [  61.33,   64.03]    1.0x   26.9  0.906 +0.000 [+0.000, +0.000]
+        25%   165.05 [ 164.15,  165.16]    2.7x   70.8  0.903 -0.003 [-0.028, +0.022]
+        10%   190.04 [ 190.01,  194.07]    3.1x   64.8  0.874 -0.032 [-0.070, +0.005]
+         5%   294.38 [ 290.69,  295.79]    4.7x   67.7  0.776 -0.131 [-0.187, -0.078]
+         3%   474.02 [ 467.39,  487.73]    7.6x   65.3  0.617 -0.290 [-0.350, -0.234]
+    fastest within 2% points of uncompressed: KV 25%, 2.7x
+  64 tokens per request:
+    KV kept    req/s           (range)  x full  batch  score    vs uncompressed [95% CI]
+       100%     5.11 [   5.09,    5.12]    1.0x   33.3  0.906 +0.000 [+0.000, +0.000]
+        25%    15.28 [  15.27,   15.34]    3.0x  100.0  0.903 -0.003 [-0.028, +0.022]
+        10%    24.65 [  24.62,   24.82]    4.8x  200.0  0.874 -0.032 [-0.070, +0.005]
+         5%    31.91 [  31.90,   31.96]    6.2x  200.0  0.776 -0.131 [-0.187, -0.078]
+         3%    35.45 [  35.42,   35.49]    6.9x  200.0  0.617 -0.290 [-0.350, -0.234]
+    fastest within 2% points of uncompressed: KV 25%, 3.0x
+
+=== HuggingFaceTB/SmolVLM2-2.2B-Instruct: 192 KB of KV per token, so the 1024 MB pool holds 5461 tokens; mean prompt 1236 tokens (232 MB); 150 requests x 4 copies; encode + prefill 1.09 s per request (not timed below)
+  natural short answers:
+    KV kept    req/s           (range)  x full  batch  score    vs uncompressed [95% CI]
+       100%    15.24 [  14.46,   15.90]    1.0x    3.7  0.785 +0.000 [+0.000, +0.000]
+        25%    69.78 [  67.95,   72.20]    4.6x   15.1  0.767 -0.018 [-0.040, +0.002]
+        10%   163.07 [ 162.91,  178.29]   10.7x   31.8  0.732 -0.053 [-0.087, -0.022]
+         5%   278.31 [ 274.05,  278.78]   18.3x   50.2  0.724 -0.061 [-0.104, -0.023]
+         3%   392.87 [ 392.01,  459.10]   25.8x   64.1  0.641 -0.144 [-0.192, -0.097]
+    fastest within 2% points of uncompressed: KV 25%, 4.6x
+  64 tokens per request:
+    KV kept    req/s           (range)  x full  batch  score    vs uncompressed [95% CI]
+       100%     2.44 [   2.44,    2.47]    1.0x    3.8  0.785 +0.000 [+0.000, +0.000]
+        25%     9.59 [   9.53,    9.63]    3.9x   14.0  0.767 -0.018 [-0.040, +0.002]
+        10%    18.99 [  18.80,   19.60]    7.8x   28.6  0.732 -0.053 [-0.087, -0.022]
+         5%    29.11 [  28.78,   29.20]   11.9x   42.9  0.724 -0.061 [-0.104, -0.023]
+         3%    34.35 [  34.07,   34.62]   14.1x   50.0  0.641 -0.144 [-0.192, -0.097]
+    fastest within 2% points of uncompressed: KV 25%, 3.9x
+
+=== HuggingFaceM4/Idefics3-8B-Llama3: 128 KB of KV per token, so the 1024 MB pool holds 8192 tokens; mean prompt 2595 tokens (324 MB); 150 requests x 4 copies; encode + prefill 1.85 s per request (not timed below)
+  natural short answers:
+    KV kept    req/s           (range)  x full  batch  score    vs uncompressed [95% CI]
+       100%     7.22 [   7.10,    7.23]    1.0x    2.5  0.855 +0.000 [+0.000, +0.000]
+        25%    31.64 [  30.49,   33.05]    4.4x   11.4  0.855 +0.000 [+0.000, +0.000]
+        10%    81.63 [  80.68,   85.02]   11.3x   26.9  0.855 +0.000 [+0.000, +0.000]
+         5%   147.11 [ 146.23,  147.76]   20.4x   47.5  0.859 +0.003 [-0.007, +0.019]
+         3%   213.38 [ 210.98,  213.93]   29.5x   69.0  0.833 -0.022 [-0.049, +0.003]
+    fastest within 2% points of uncompressed: KV 5%, 20.4x
+  64 tokens per request:
+    KV kept    req/s           (range)  x full  batch  score    vs uncompressed [95% CI]
+       100%     0.76 [   0.76,    0.76]    1.0x    2.6  0.855 +0.000 [+0.000, +0.000]
+        25%     2.80 [   2.80,    2.80]    3.7x   10.9  0.855 +0.000 [+0.000, +0.000]
+        10%     6.70 [   6.70,    6.85]    8.8x   25.0  0.855 +0.000 [+0.000, +0.000]
+         5%    10.42 [  10.42,   10.43]   13.7x   40.0  0.859 +0.003 [-0.007, +0.019]
+         3%    14.22 [  14.20,   14.44]   18.7x   54.5  0.833 -0.022 [-0.049, +0.003]
+    fastest within 2% points of uncompressed: KV 5%, 13.7x

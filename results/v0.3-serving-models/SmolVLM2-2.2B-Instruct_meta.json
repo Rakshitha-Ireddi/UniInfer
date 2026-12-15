@@ -1,0 +1,22 @@
+{
+  "model": "HuggingFaceTB/SmolVLM2-2.2B-Instruct",
+  "gpu": "NVIDIA RTX A5000",
+  "torch": "2.5.1+cu121",
+  "transformers": "4.51.3",
+  "n": 150,
+  "copies": 4,
+  "gen": 64,
+  "max_batch": 256,
+  "pool_mb": 1024,
+  "pool_tokens": 5461,
+  "kv_bytes_per_token": 196608,
+  "prompt_tokens_mean": 1236.3066666666666,
+  "prepare_s_per_request": 1.0883575040816018,
+  "ratios": [
+    1.0,
+    0.25,
+    0.1,
+    0.05,
+    0.03
+  ]
+}
