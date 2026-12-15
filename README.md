@@ -266,6 +266,21 @@ robustness to compression.
 unrelated models (rank correlation 0.50–0.61, and 0.32–0.36 after removing the effect of answer length). Answer length
 is the strongest factor: each extra token reads the compressed cache once more.
 
+**Finding 22: Qwen's cliff is a token floor.** With images 4x smaller or larger, the cliff moves from 4% of the cache
+to 15% or below 2%, but always sits at about 40–70 KV tokens; Qwen2.5-VL-7B has the same floor
+([section 6](experiments/models/README.md#6-where-qwens-cliff-comes-from-a-token-floor-not-a-ratio)). KV budgets for
+Qwen should be set in tokens, not as a share of the prompt.
+
+**Finding 23: in the same KV memory, the gain depends on the model.** In a 1 GB pool, the fastest SnapKV ratio within
+2 points of the uncompressed score serves **3.0x** more requests on Qwen2.5-VL-3B (25% KV), 3.9x on SmolVLM2 (25%) and
+**13.7x** on Idefics3-8B (5% KV, no measurable loss), with 64-token outputs; 2.7x, 4.6x and 20.4x with short answers
+([three models](experiments/serving/README.md#three-models-in-the-same-kv-memory)).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/figures/serving_models_dark.png">
+  <img alt="Score vs requests per second for three models at SnapKV ratios from 100% to 3% in a 1 GB KV pool" src="docs/figures/serving_models_light.png">
+</picture>
+
 ## How it works
 
 ```mermaid
@@ -336,6 +351,9 @@ python experiments/serving/analyze.py        # v0.3 throughput under a KV cap
 python experiments/serving/figures.py
 python experiments/models/analyze.py         # v0.3 SnapKV and PyramidKV on three models
 python experiments/models/figures.py
+python experiments/models/cliff.py           # where Qwen's cliff comes from
+python experiments/serving/analyze_models.py # serving on three models
+python experiments/serving/figures_models.py
 ```
 
 Regenerate the raw results on a GPU (about 25 min for the sweep, 3 min for features, on one A5000):

@@ -47,8 +47,9 @@ The central research question: **what cheap signal tells us, before answering, t
 - ✅ **"Needs almost no KV" detector from request features:** near chance within a task (AUROC 0.43–0.66),
   and T1–T3 selectors still do not beat the task label on the SnapKV grid. The usable per-request signal is
   the cheap answer's confidence, which moves the focus to cascades with cheap escalation (v0.3).
-- 💡 **Why does Qwen2.5-VL have a cliff?** Separate tiling, position encoding and model size (for example SnapKV on
-  Qwen2-VL, or one model at several image sizes).
+- ✅ **Why does Qwen2.5-VL have a cliff?** It is a floor of about 40–70 KV tokens: it moves with the image size and
+  holds at 7B (`experiments/models/cliff.py`).
+- 💡 **Why do Idefics3 and SmolVLM2 need fewer tokens?** Tiling, the SigLIP encoder and position encoding are untested.
 - 📋 **Cliff-aware allocation:** model each task's score-vs-KV curve and place requests just above their
   cliff; compare with the Lagrangian oracle.
 - 🚧 **Scale and generalize:** ✅ 500 requests per dataset plus ChartQA on the SnapKV grid
@@ -68,8 +69,8 @@ The memory saving matters when many requests share a KV pool. Show it end to end
 - ✅ Batched decode with **heterogeneous per-request KV lengths** and admission control under a fixed KV-memory cap
   (`uniinfer.runtime.serving`, `experiments/serving`): SnapKV at 15% serves 4–6x more requests on the decode side.
 - ✅ **Escalation under load:** the cascade mostly ties or loses to simpler policies of equal throughput.
-- 📋 **Serving on a KV-tolerant model:** Idefics3-8B keeps 95% of its score at 3% KV, so a fixed pool could hold far more
-  requests than with Qwen.
+- ✅ **Serving on three models:** in the same 1 GB pool, Idefics3-8B at 5% KV serves 14–20x more requests with no
+  measurable loss; Qwen2.5-VL-3B 3x (`experiments/serving/models.py`).
 - 📋 **Multi-turn:** later turns read only the compressed cache, so every token pays for compression (`--refeed-last`
   is the first step).
 - 💡 **Throughput-aware cascades:** fit thresholds on measured time × memory instead of peak memory.

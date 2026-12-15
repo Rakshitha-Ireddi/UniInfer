@@ -49,6 +49,11 @@ versions follow [SemVer](https://semver.org/).
 - `sweep.py --refeed-last` (`VLMRunner.refeed_last`): read the first answer token from the compressed cache too.
 - `sweep.py --ids-from`: run exactly the requests of an earlier sweep. `experiments/scale/analyze.py --strip-period`.
 
+- The KV pool (`uniinfer.runtime.serving`) decodes models with 1-D positions too (SmolVLM2, Idefics3); `KVPool` is a
+  transformers `Cache`. `experiments/serving/models.py`: throughput in the same KV memory for three models; results
+  in `results/v0.3-serving-models`, figure `serving_models_*.png`.
+- `experiments/models/cliff.py`: Qwen2.5-VL-3B at two more image sizes and Qwen2.5-VL-7B.
+
 ### Changed
 - `datasets` is pinned to 5.0.1: its streaming shuffle differs between versions, so a seed alone does not fix the requests.
 
@@ -108,6 +113,9 @@ versions follow [SemVer](https://semver.org/).
 - **Correction:** MMBench's insensitivity to KV is by construction (its one-letter answer comes from the prefill).
 - **Correction:** the task-aware gain at 4% on 2000 requests is +0.057 [+0.045, +0.069] at matched cost, not +0.097;
   the 4% budget had excluded the 4% static config, which really costs 4.2%.
+- Qwen2.5-VL's cliff is a floor of about 40–70 KV tokens: it moves with the image size and also holds at 7B.
+- In a 1 GB KV pool, the fastest ratio within 2 points of uncompressed serves 3.0x more requests on Qwen2.5-VL-3B,
+  3.9x on SmolVLM2 and 13.7x on Idefics3-8B (64-token outputs; 2.7x, 4.6x, 20.4x with short answers).
 
 ## [0.2.0] - 2026-11-12
 
