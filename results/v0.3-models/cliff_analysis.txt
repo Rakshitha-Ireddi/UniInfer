@@ -1,0 +1,73 @@
+300 DocVQA + TextVQA requests in every run
+
+--- Qwen2.5-VL-3B, 256 patches
+   KV kept docvqa (median tokens) textvqa (median tokens)   change from the previous ratio (both tasks)
+      1.00   100% ( 290 tok)   100% ( 278 tok)
+      0.50    98% ( 145 tok)   100% ( 138 tok)   -0.010 [-0.019, -0.003]
+      0.25    89% (  72 tok)    89% (  70 tok)   -0.069 [-0.098, -0.043]
+      0.15    58% (  44 tok)    58% (  42 tok)   -0.226 [-0.271, -0.185]
+      0.10    36% (  29 tok)    42% (  28 tok)   -0.137 [-0.175, -0.100]
+      0.09    35% (  26 tok)    42% (  25 tok)   -0.008 [-0.027, +0.010]
+      0.08    32% (  23 tok)    42% (  22 tok)   -0.011 [-0.028, +0.005]
+      0.07    30% (  20 tok)    42% (  19 tok)   -0.006 [-0.023, +0.012]
+      0.06    29% (  17 tok)    36% (  17 tok)   -0.027 [-0.049, -0.005]
+      0.05    20% (  16 tok)    32% (  16 tok)   -0.047 [-0.077, -0.020]
+      0.04    20% (  16 tok)    32% (  16 tok)   +0.000 [+0.000, +0.000]
+      0.03    20% (  16 tok)    32% (  16 tok)   +0.000 [+0.000, +0.000]
+      0.02    20% (  16 tok)    32% (  16 tok)   +0.000 [+0.000, +0.000]
+  docvqa: keeps 75% of its score down to 25% KV (72 tokens), not at 15% (44 tokens)
+  textvqa: keeps 75% of its score down to 25% KV (70 tokens), not at 15% (42 tokens)
+
+--- Qwen2.5-VL-3B, 1024 (default)
+   KV kept docvqa (median tokens) textvqa (median tokens)   change from the previous ratio (both tasks)
+      1.00   100% (1045 tok)   100% (1024 tok)
+      0.50   100% ( 522 tok)   100% ( 512 tok)   +0.000 [+0.000, +0.000]
+      0.25    98% ( 261 tok)   100% ( 256 tok)   -0.007 [-0.014, -0.002]
+      0.15    96% ( 157 tok)    95% ( 154 tok)   -0.031 [-0.051, -0.015]
+      0.10    93% ( 104 tok)    89% ( 102 tok)   -0.037 [-0.063, -0.017]
+      0.09    91% (  94 tok)    86% (  92 tok)   -0.020 [-0.038, -0.003]
+      0.08    91% (  84 tok)    84% (  82 tok)   -0.009 [-0.027, +0.009]
+      0.07    89% (  73 tok)    81% (  72 tok)   -0.021 [-0.042, -0.002]
+      0.06    83% (  63 tok)    74% (  62 tok)   -0.055 [-0.082, -0.032]
+      0.05    77% (  52 tok)    60% (  51 tok)   -0.083 [-0.112, -0.054]
+      0.04    46% (  42 tok)    52% (  41 tok)   -0.174 [-0.213, -0.136]
+      0.03    31% (  31 tok)    47% (  31 tok)   -0.091 [-0.125, -0.060]
+      0.02    28% (  21 tok)    42% (  20 tok)   -0.031 [-0.058, -0.003]
+  docvqa: keeps 75% of its score down to 5% KV (52 tokens), not at 4% (42 tokens)
+  textvqa: keeps 75% of its score down to 7% KV (72 tokens), not at 6% (62 tokens)
+
+--- Qwen2.5-VL-3B, 4096 patches
+   KV kept docvqa (median tokens) textvqa (median tokens)   change from the previous ratio (both tasks)
+      1.00   100% (4071 tok)   100% (1035 tok)
+      0.50   100% (2036 tok)   100% ( 518 tok)   -0.000 [-0.001, +0.000]
+      0.25    99% (1018 tok)    99% ( 259 tok)   -0.006 [-0.016, +0.000]
+      0.15    98% ( 611 tok)    95% ( 155 tok)   -0.023 [-0.043, -0.006]
+      0.10    96% ( 407 tok)    90% ( 104 tok)   -0.029 [-0.050, -0.011]
+      0.09    95% ( 366 tok)    87% (  93 tok)   -0.015 [-0.030, -0.000]
+      0.08    94% ( 326 tok)    85% (  83 tok)   -0.013 [-0.027, +0.000]
+      0.07    95% ( 285 tok)    83% (  72 tok)   -0.006 [-0.024, +0.009]
+      0.06    94% ( 244 tok)    75% (  62 tok)   -0.038 [-0.062, -0.018]
+      0.05    92% ( 204 tok)    62% (  52 tok)   -0.057 [-0.083, -0.034]
+      0.04    90% ( 163 tok)    53% (  41 tok)   -0.046 [-0.068, -0.025]
+      0.03    86% ( 122 tok)    47% (  31 tok)   -0.043 [-0.068, -0.021]
+      0.02    81% (  81 tok)    42% (  21 tok)   -0.040 [-0.065, -0.016]
+  docvqa: keeps 75% of its score down to 2% KV (81 tokens)
+  textvqa: keeps 75% of its score down to 7% KV (72 tokens), not at 6% (62 tokens)
+
+--- Qwen2.5-VL-7B, 1024
+   KV kept docvqa (median tokens) textvqa (median tokens)   change from the previous ratio (both tasks)
+      1.00   100% (1045 tok)   100% (1024 tok)
+      0.50    99% ( 522 tok)   100% ( 512 tok)   -0.004 [-0.011, +0.000]
+      0.25    99% ( 261 tok)   100% ( 256 tok)   -0.001 [-0.004, +0.001]
+      0.15    98% ( 157 tok)    99% ( 154 tok)   -0.008 [-0.018, -0.000]
+      0.10    96% ( 104 tok)    96% ( 102 tok)   -0.025 [-0.042, -0.011]
+      0.09    95% (  94 tok)    95% (  92 tok)   -0.007 [-0.019, +0.005]
+      0.08    94% (  84 tok)    91% (  82 tok)   -0.019 [-0.036, -0.006]
+      0.07    92% (  73 tok)    87% (  72 tok)   -0.026 [-0.045, -0.009]
+      0.06    91% (  63 tok)    82% (  62 tok)   -0.028 [-0.050, -0.009]
+      0.05    85% (  52 tok)    78% (  51 tok)   -0.049 [-0.072, -0.027]
+      0.04    75% (  42 tok)    65% (  41 tok)   -0.102 [-0.135, -0.072]
+      0.03    39% (  31 tok)    49% (  31 tok)   -0.240 [-0.286, -0.194]
+      0.02    31% (  21 tok)    47% (  20 tok)   -0.049 [-0.085, -0.015]
+  docvqa: keeps 75% of its score down to 5% KV (52 tokens), not at 4% (42 tokens)
+  textvqa: keeps 75% of its score down to 5% KV (51 tokens), not at 4% (41 tokens)
