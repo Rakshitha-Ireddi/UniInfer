@@ -22,6 +22,8 @@ budgets fit side by side without padding. Requests are admitted first come, firs
 | 2 | `python experiments/serving/run.py --copies 2` | GPU, about 1 h |
 | 3 | `python experiments/serving/analyze.py > results/v0.3-serving/serving_analysis.txt` | CPU |
 | 4 | `python experiments/serving/figures.py` | CPU |
+| 5 | `python experiments/serving/models.py --model M` for each model (`--check` first) | GPU, 20 min to 2 h per model |
+| 6 | `python experiments/serving/analyze_models.py > results/v0.3-serving-models/serving_models_analysis.txt`, then `figures_models.py` | CPU |
 
 ## Results
 
@@ -72,6 +74,31 @@ per task, or a mix of two such policies. Score difference with 95% CI:
 **What this corrects.** The escalation study's gains over static SnapKV hold for *peak memory per request*, not for
 throughput. For serving, pick one SnapKV ratio around 10–15%, or one per task.
 
+## Three models in the same KV memory
+
+Does the throughput gain depend on the model? Same harness, one **1 GB** pool for every model, single SnapKV ratios,
+150 held-out requests (50 per task) each sent 4 times, 3 repeats ([`models.py`](models.py),
+[`analyze_models.py`](analyze_models.py)). Each model passed the batched-equals-batch-1 gate first (97–100%).
+
+| | KV per token | Uncompressed prompt | Fastest ratio within 2 points | Speedup, 64 tokens | Speedup, short answers | Score change |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|
+| Qwen2.5-VL-3B | 36 KB | 28 MB | 25% | 3.0x | 2.7x | −0.003 [−0.028, +0.022] |
+| SmolVLM2-2.2B | 192 KB | 232 MB | 25% | 3.9x | 4.6x | −0.018 [−0.040, +0.002] |
+| **Idefics3-8B** | 128 KB | 324 MB | **5%** | **13.7x** | **20.4x** | +0.003 [−0.007, +0.019] |
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../docs/figures/serving_models_dark.png">
+  <img alt="Score vs requests per second for three models at SnapKV ratios from 100% to 3% in a 1 GB KV pool" src="../../docs/figures/serving_models_light.png">
+</picture>
+
+- **How far a model's KV can be cut sets the gain.** Idefics3 keeps its score down to 5% KV, so the same pool holds
+  20x more requests. Qwen's cliff stops it at about 25% for a 2-point tolerance.
+- **The cheapest cache is not the best one to compress.** Qwen stores 4–5x less KV per token (2 KV heads), so
+  uncompressed it serves the most. Idefics3 at 5% still decodes only 10 requests/s with 64 tokens each (an 8B model),
+  against 15 for Qwen at 25%: what compression buys depends on how much of the pool each request used to fill.
+- Scores include MMBench, whose answers cannot change under the default protocol
+  ([`experiments/models/`](../models/README.md)), for every model alike.
+
 ## Read before citing
 
 - **Decode only.** Encode + prefill takes 0.50 s per request here, about 2 requests/s per GPU. With short answers,
@@ -81,4 +108,6 @@ throughput. For serving, pick one SnapKV ratio around 10–15%, or one per task.
   `results/v0.3-serving/first_run/` (one copy per request, also a 576 MB pool; some timings there were disturbed).
 - CIs cover the choice of requests, not timing noise, and 16 comparisons are shown uncorrected.
 - SnapKV ratios between 5% and 7% were not run; a 6% setting could narrow the cascade's win in the 64-token load.
+- The three-model runs keep caches in ordinary host memory (Idefics3's are large), so their copies are slower
+  than in the Qwen-only runs above. Encode + prefill took 0.9 s (Qwen), 1.1 s (SmolVLM2) and 1.9 s (Idefics3).
 - Attention scans the whole used part of the pool. A paged-attention kernel would change absolute speeds.

@@ -1,0 +1,22 @@
+{
+  "model": "HuggingFaceM4/Idefics3-8B-Llama3",
+  "gpu": "NVIDIA RTX A5000",
+  "torch": "2.5.1+cu121",
+  "transformers": "4.51.3",
+  "n": 150,
+  "copies": 4,
+  "gen": 64,
+  "max_batch": 256,
+  "pool_mb": 1024,
+  "pool_tokens": 8192,
+  "kv_bytes_per_token": 131072,
+  "prompt_tokens_mean": 2594.8533333333335,
+  "prepare_s_per_request": 1.8534855931655814,
+  "ratios": [
+    1.0,
+    0.25,
+    0.1,
+    0.05,
+    0.03
+  ]
+}
