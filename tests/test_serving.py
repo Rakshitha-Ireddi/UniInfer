@@ -9,7 +9,7 @@ from transformers import (
 )
 from transformers.cache_utils import DynamicCache
 
-from uniinfer.runtime.serving import Job, KVPool, serve, stack_cache
+from uniinfer.runtime.serving import Job, KVPool, OnlineJob, poisson_arrivals, serve, serve_online, stack_cache
 
 LAYERS, HKV, D, VOCAB = 3, 2, 8, 97
 
@@ -158,6 +158,53 @@ def test_eos_and_fixed_length_load(model):
     full = serve(model, KVPool(LAYERS, HKV, D, 400, dtype=torch.float32), jobs[:1], eos=eos, ignore_eos=True)
     assert short.results["0"].tokens == full.results["0"].tokens == cut
     assert full.steps == 8 and short.steps == len(cut) - 1
+
+
+def _online(jobs, arrivals, **kw):
+    """OnlineJobs whose 'prefill' hands back the job's precomputed cache (a real one runs the model)."""
+    def make(j):
+        return lambda: (j.first_token, j.first_logprob, j.next_position, *j.stages[0])
+    return [OnlineJob(j.id, t, j.stages[0][0].shape[2], j.max_new, make(j), **kw) for j, t in zip(jobs, arrivals)]
+
+
+@pytest.mark.parametrize("capacity,max_prefills", [(45, None), (400, None), (400, 1)])
+def test_online_serving_matches_batch_one(model, capacity, max_prefills):
+    jobs, ref = _jobs(model)
+    arrivals = [0.0, 0.0, 0.01, 0.03, 0.03, 0.08]
+    pool = KVPool(LAYERS, HKV, D, capacity, dtype=torch.float32)
+    pool.k.normal_(0, 50)
+    pool.v.normal_(0, 50)
+    st = serve_online(model, pool, _online(jobs, arrivals), eos=set(), max_prefills=max_prefills)
+    for i, (toks, conf) in ref.items():
+        r = st.results[i]
+        assert r.tokens == toks and r.min_logprob == pytest.approx(conf, abs=1e-4)
+        assert r.arrival <= r.start <= r.first <= r.finish
+        assert r.n_generated == len(toks) and r.ttft >= 0 and r.tpot > 0
+    assert st.peak_slots <= capacity and pool.used == 0
+    assert st.decoded_tokens == sum(len(t) - 1 for t, _ in ref.values())
+
+
+def test_online_serving_waits_for_arrivals(model):
+    jobs, _ = _jobs(model)
+    st = serve_online(model, KVPool(LAYERS, HKV, D, 400, dtype=torch.float32),
+                      _online(jobs[:2], [0.0, 0.2]), eos=set())
+    late = st.results["1"]
+    assert late.start >= 0.2 and st.results["0"].start < 0.2 and st.seconds >= 0.2
+
+
+def test_online_serving_checks_the_announced_kv_length(model):
+    jobs, _ = _jobs(model)
+    bad = _online(jobs[:1], [0.0])[0]
+    bad.kv_len += 1
+    with pytest.raises(ValueError, match="job said"):
+        serve_online(model, KVPool(LAYERS, HKV, D, 400, dtype=torch.float32), [bad], eos=set())
+
+
+def test_poisson_arrivals():
+    t = poisson_arrivals(4000, rate=5.0, seed=3)
+    assert t[0] == 0.0 and all(b >= a for a, b in zip(t, t[1:]))
+    assert 4.7 < (len(t) - 1) / t[-1] < 5.3
+    assert t == poisson_arrivals(4000, rate=5.0, seed=3)
 
 
 def test_request_larger_than_the_pool_is_rejected(model):
