@@ -281,6 +281,19 @@ Qwen should be set in tokens, not as a share of the prompt.
   <img alt="Score vs requests per second for three models at SnapKV ratios from 100% to 3% in a 1 GB KV pool" src="docs/figures/serving_models_light.png">
 </picture>
 
+## Results (v0.3): a learned stopping rule
+
+Finding 15's cascades escalate on one signal, the answer's minimum log-prob. We trained a classifier on every signal
+that is free after the cheap attempt (answer log-prob statistics and length, first-token probability, margin and
+entropy, prompt length, image tokens, task) to predict when escalating helps, kept the plan's stages, and fit it and
+its thresholds on the 450 v0.2 requests only ([section 3](experiments/escalation/README.md#3-a-learned-stopping-rule)).
+
+**Finding 24: one signal is enough.** The classifier ranks requests a little better (AUROC 0.834 vs 0.823 at 7.5% KV,
+0.759 vs 0.723 at 5%), but on the 1050 held-out requests it adds only **+0.001 [−0.005, +0.007]** and
+**+0.008 [−0.001, +0.016]** over the minimum log-prob, which keeps beating random escalation by 2–3 points. Training on
+nearly twice as many requests (cross-validation inside the held-out set) does not change this. Choosing who escalates by the
+cheapest signal captures nearly all of the per-request information we have.
+
 ## How it works
 
 ```mermaid
@@ -346,6 +359,7 @@ python experiments/scale/analyze.py         # v0.3 scale-up, 2000 requests (CPU,
 python experiments/scale/figures.py
 python experiments/escalation/analyze.py     # v0.3 escalation GPU run (CPU summary)
 python experiments/escalation/transfer.py    # the plan replayed on 1050 held-out requests
+python experiments/escalation/stopping.py    # learned stopping rule vs the min log-prob
 python experiments/escalation/figures.py
 python experiments/serving/analyze.py        # v0.3 throughput under a KV cap
 python experiments/serving/figures.py
