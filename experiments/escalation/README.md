@@ -21,6 +21,7 @@ exactly the single-config answers (`run.py --check`), so only cost and latency d
 | 4 | `python experiments/escalation/analyze.py > results/v0.3-escalation/escalation_analysis.txt` | CPU | `escalation_analysis.txt`, `escalation_results.json` |
 | 5 | `python experiments/escalation/transfer.py > results/v0.3-escalation/transfer.txt` | CPU, about 1 min | `transfer.txt`, `transfer.json`: the plan replayed on the 1050 held-out scale-sweep requests |
 | 6 | `python experiments/escalation/figures.py` | CPU | `docs/figures/escalation_{light,dark}.png` |
+| 7 | `python experiments/escalation/stopping.py > results/v0.3-escalation/stopping.txt` | CPU, about 1 min | `stopping.txt`, `stopping.json`: a learned stopping rule vs the min log-prob (section 3) |
 
 ## The plan (fit on the v0.2 requests)
 
@@ -86,6 +87,40 @@ exact expectation), so its realized cost equals the cascade's. Choosing **which*
 the answer's confidence is worth +2.2 and +2.6 points. It explains most of the cascade's gain over static
 at 5%, where task-aware allocation adds nothing. The gain is in TextVQA and DocVQA; the plan never escalates
 MMBench.
+
+### 3. A learned stopping rule
+
+Section 2 shows that *who* escalates matters. Can more signals choose better than the answer's minimum log-prob? The
+stages stay the plan's; only the escalation rule changes ([`stopping.py`](stopping.py), raw output
+[`stopping.txt`](../../results/v0.3-escalation/stopping.txt)).
+
+- **Signals**, all free after the cheap attempt: the stage-1 answer's min, mean and summed log-prob and its length;
+  the first token's probability, margin and entropy; the prompt length; the number of image tokens; the task, and a
+  per-task slope on the min log-prob.
+- **Model:** a classifier for "escalating helps" (score at r2 > score at r1). Logistic regression won over gradient
+  boosting in 5-fold CV on the training requests (AUROC 0.816 vs 0.793 at 7.5%, 0.763 vs 0.740 at 5%).
+- **Protocol:** model and per-task thresholds are fit on the 450 v0.2 requests, with each task's escalation rate
+  matched to the plan's there, then frozen. Evaluated on the same 1050 held-out requests as section 2.
+
+| Budget | AUROC, min log-prob → learned | Min log-prob | Learned | Learned − min log-prob | Learned − random (same rate) |
+|:-:|:-:|:-:|:-:|:-:|:-:|
+| 7.5% | 0.823 → 0.834 | 0.830 (16% escalated) | 0.831 (14%) | +0.001 [−0.005, +0.007] | +0.025 [+0.016, +0.035] |
+| 5% | 0.723 → 0.759 | 0.747 (32%) | 0.755 (34%) | +0.008 [−0.001, +0.016] | +0.031 [+0.022, +0.040] |
+
+**More signals rank a little better but barely change the score.** Both confidence rules beat random escalation by
+2.5–3 points, and the learned rule adds at most 1 point over the single signal, with a CI that includes 0. Two checks:
+
+- **More training data does not help.** With 5-fold CV inside the 1050 held-out requests (840 training requests
+  instead of 450), the learned rule's gain over the min log-prob is +0.003 [−0.003, +0.009] at 7.5% and +0.005
+  [−0.004, +0.014] at 5%.
+- **The gain is not hidden by a different escalation rate.** When both rules escalate the same share of TextVQA and
+  DocVQA requests (0–60%, `stopping.json`), the learned ranking is up to 1.5 points better at 5% (largest at 35–50%
+  escalated, −0.1 at 5%) and within ±0.5 points at 7.5%.
+
+The answer log-prob statistics are strongly correlated, so the individual coefficients (printed in `stopping.txt`)
+should not be read as feature importance. The conclusion is the comparison: **one cheap signal captures nearly all
+the per-request information that these features carry**. A better stopping rule would need information the cheap
+attempt does not produce, for example a second cheap opinion.
 
 ### Reading this with the scale study
 

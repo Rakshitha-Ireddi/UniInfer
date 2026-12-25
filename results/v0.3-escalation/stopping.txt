@@ -1,0 +1,52 @@
+=== budget 7.5%  (train 450 v0.2 requests, test 1050 held-out) ===
+  model choice by train CV AUROC (label: escalating helps): logistic 0.816, boosting 0.793 -> logistic
+  largest standardized coefficients: ans_mean_logprob -0.93, first_prob +0.85, n_new +0.68, ans_min_logprob -0.51, ans_sum_logprob +0.37, docvqa x ans_min_logprob -0.33
+  test AUROC (escalating helps): min-logprob 0.823, learned 0.834
+  A. fit on v0.2, thresholds rate-matched there; held-out score (escalated share of all requests):
+     r1 only 0.793 | min-logprob 0.830 (16.3%) | learned 0.831 (14.4%)
+     random at the same rates: 0.808 / 0.806
+     learned - min-logprob            +0.001 [-0.005, +0.007]  P(<=0)=0.368
+     learned - random (its rate)      +0.025 [+0.016, +0.035]  P(<=0)=0.000
+     min-logprob - random (its rate)  +0.022 [+0.014, +0.032]  P(<=0)=0.000
+  B. 5-fold CV inside the held-out requests: AUROC 0.827, score 0.833 (16.2% escalated); - min-logprob +0.003 [-0.003, +0.009]; - random +0.025 [+0.017, +0.034]
+  C. matched rate, share escalated within TextVQA/DocVQA:  rate  min-logprob  learned  learned(CV)  random
+       0%   0.793      0.793    0.793       0.793
+       5%   0.804      0.809    0.807       0.796
+      10%   0.814      0.819    0.816       0.799
+      15%   0.821      0.826    0.823       0.802
+      20%   0.827      0.829    0.830       0.805
+      25%   0.834      0.837    0.834       0.808
+      30%   0.837      0.838    0.837       0.811
+      35%   0.842      0.840    0.841       0.813
+      40%   0.843      0.843    0.844       0.816
+      45%   0.843      0.846    0.844       0.820
+      50%   0.848      0.848    0.845       0.822
+      55%   0.849      0.850    0.846       0.825
+      60%   0.849      0.851    0.849       0.828
+
+=== budget 5%  (train 450 v0.2 requests, test 1050 held-out) ===
+  model choice by train CV AUROC (label: escalating helps): logistic 0.763, boosting 0.740 -> logistic
+  largest standardized coefficients: first_entropy -0.88, ans_mean_logprob -0.58, docvqa x ans_min_logprob -0.44, n_new +0.40, task=docvqa -0.34, task=textvqa +0.34
+  test AUROC (escalating helps): min-logprob 0.723, learned 0.759
+  A. fit on v0.2, thresholds rate-matched there; held-out score (escalated share of all requests):
+     r1 only 0.654 | min-logprob 0.747 (32.0%) | learned 0.755 (33.8%)
+     random at the same rates: 0.721 / 0.723
+     learned - min-logprob            +0.008 [-0.001, +0.016]  P(<=0)=0.036
+     learned - random (its rate)      +0.031 [+0.022, +0.040]  P(<=0)=0.000
+     min-logprob - random (its rate)  +0.026 [+0.017, +0.035]  P(<=0)=0.000
+  B. 5-fold CV inside the held-out requests: AUROC 0.757, score 0.752 (31.6% escalated); - min-logprob +0.005 [-0.004, +0.014]; - random +0.032 [+0.023, +0.041]
+  C. matched rate, share escalated within TextVQA/DocVQA:  rate  min-logprob  learned  learned(CV)  random
+       0%   0.654      0.654    0.654       0.654
+       5%   0.670      0.669    0.670       0.661
+      10%   0.677      0.682    0.683       0.667
+      15%   0.689      0.694    0.700       0.673
+      20%   0.700      0.706    0.711       0.679
+      25%   0.710      0.719    0.722       0.685
+      30%   0.720      0.728    0.728       0.691
+      35%   0.728      0.740    0.739       0.697
+      40%   0.732      0.745    0.744       0.703
+      45%   0.737      0.752    0.748       0.710
+      50%   0.742      0.757    0.753       0.716
+      55%   0.751      0.760    0.756       0.722
+      60%   0.755      0.763    0.761       0.728
+
