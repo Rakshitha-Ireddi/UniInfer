@@ -11,6 +11,8 @@ Write-up: [`experiments/escalation/`](../../experiments/escalation/README.md). D
 | `escalation_results.json` | Machine-readable version |
 | `transfer.txt` | Output of `transfer.py`: the plan replayed on the 1050 held-out requests of `results/v0.3-scale`, against task-aware allocation and rate-matched random escalation, plus the replay-vs-GPU check |
 | `transfer.json` | Machine-readable version |
+| `stopping.txt` | Output of `stopping.py`: a learned stopping rule (several confidence signals + task) vs the answer's min log-prob alone, same stages, on the same 1050 held-out requests |
+| `stopping.json` | Machine-readable version, with the matched-rate curves |
 
 Hardware: one NVIDIA RTX A5000 shared with other jobs, so timings are diagnostic. `run.py --check` printed
 **ESCALATION PASS** before the run. No request hit an error or OOM. The two escalation modes gave identical
