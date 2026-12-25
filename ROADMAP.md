@@ -24,8 +24,8 @@ The central research question: **what cheap signal tells us, before answering, t
 - ✅ **Confidence-driven cascade** ([results](experiments/cascade/README.md)). Answer log-prob detects damage
   (AUROC 0.85), but when retries are paid in full it adds nothing over a shuffled control. It helps
   (+1.4 to +3.2 pts) only when memory is freed before the retry, so the bottleneck is **escalation cost**.
-- 📋 **Learned stopping rule:** combine several confidence signals with task identity; must beat the
-  shuffled-confidence control.
+- ✅ **Learned stopping rule** (`experiments/escalation/stopping.py`): every free signal plus the task ranks a little
+  better than the min log-prob alone, but adds at most 1 point on held-out requests (CI includes 0). One signal is enough.
 - 📋 **Early-exit probe.** Run the first k layers on the *pruned* sequence and read text→image attention
   mass as a fragility signal (cost ≪ full prefill, unlike T3).
 - 📋 **OCR-density and fine-detail signals.** Text-region density, edge energy and resolution vs question type.
@@ -74,7 +74,8 @@ The memory saving matters when many requests share a KV pool. Show it end to end
 - 📋 **Multi-turn:** later turns read only the compressed cache, so every token pays for compression (`--refeed-last`
   is the first step).
 - 💡 **Throughput-aware cascades:** fit thresholds on measured time × memory instead of peak memory.
-- 📋 Poisson arrivals and end-to-end serving (prefill included)
+- 🚧 **Poisson arrivals and end-to-end serving** (prefill included; `serve_online`, ADR-0013): runtime and tests done,
+  GPU runs on three models pending (`experiments/serving/online.py`)
 - 📋 vLLM integration (paged KV plus per-request token budgets)
 - 📋 Latency and energy on a dedicated GPU (prefill/decode split, TTFT/TPOT)
 - 💡 Selector overhead budget: the controller must cost less than 2% of the request

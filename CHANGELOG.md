@@ -53,6 +53,13 @@ versions follow [SemVer](https://semver.org/).
   transformers `Cache`. `experiments/serving/models.py`: throughput in the same KV memory for three models; results
   in `results/v0.3-serving-models`, figure `serving_models_*.png`.
 - `experiments/models/cliff.py`: Qwen2.5-VL-3B at two more image sizes and Qwen2.5-VL-7B.
+- `experiments/escalation/stopping.py`: a learned stopping rule (logistic regression on every free confidence signal
+  and the task) against the answer's min log-prob, with the plan's stages fixed; results in
+  `results/v0.3-escalation/stopping.{txt,json}`.
+- End-to-end serving (`uniinfer.runtime.serving.serve_online`, `OnlineJob`, `poisson_arrivals`; ADR-0013): arrivals
+  over time, each request's prefill on the same GPU between packed decode steps, per-request TTFT/TPOT/latency.
+  `serve` and `serve_online` share the decode step; `stack_cache(..., host=False)` keeps a cache on the GPU.
+  `experiments/serving/online.py`, `analyze_online.py`, `figures_online.py`.
 
 ### Changed
 - `datasets` is pinned to 5.0.1: its streaming shuffle differs between versions, so a seed alone does not fix the requests.
@@ -116,6 +123,8 @@ versions follow [SemVer](https://semver.org/).
 - Qwen2.5-VL's cliff is a floor of about 40–70 KV tokens: it moves with the image size and also holds at 7B.
 - In a 1 GB KV pool, the fastest ratio within 2 points of uncompressed serves 3.0x more requests on Qwen2.5-VL-3B,
   3.9x on SmolVLM2 and 13.7x on Idefics3-8B (64-token outputs; 2.7x, 4.6x, 20.4x with short answers).
+- A learned stopping rule ranks better than the min log-prob (AUROC 0.834 vs 0.823 at 7.5%, 0.759 vs 0.723 at 5%) but
+  adds only +0.001 [−0.005, +0.007] and +0.008 [−0.001, +0.016] on 1050 held-out requests: one signal is enough.
 
 ## [0.2.0] - 2026-11-12
 
