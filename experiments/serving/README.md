@@ -99,6 +99,39 @@ Does the throughput gain depend on the model? Same harness, one **1 GB** pool fo
 - Scores include MMBench, whose answers cannot change under the default protocol
   ([`experiments/models/`](../models/README.md)), for every model alike.
 
+## What survives end to end: a prediction
+
+The runs above time the decode side. Every sweep also timed each request's encode (processor and vision encoder) and
+language-model prefill at batch 1 on the same GPU. [`bound.py`](bound.py) adds them to the measured decode cost per
+request, assuming one GPU and perfectly batched decode, to predict end-to-end capacity
+([`bound.txt`](../../results/v0.3-serving-models/bound.txt), figure from [`figures_bound.py`](figures_bound.py)):
+
+| Model (SnapKV ratio) | Encode | Prefill | Decode, 64 tokens | Decode-only | **End to end** | Encoder off the GPU path |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|
+| Qwen2.5-VL-3B (25%) | 0.39 s | 0.10 s | 0.20 → 0.07 s | 3.0x | **1.24x** | 1.78x |
+| SmolVLM2-2.2B (25%) | 0.35 s | 0.08 s | 0.41 → 0.10 s | 3.9x | **1.57x** | 2.63x |
+| Idefics3-8B (5%) | 0.34 s | 0.51 s | 1.31 → 0.10 s | 13.7x | **2.29x** | 3.02x |
+
+With short answers the same three give 1.02x, 1.12x and 1.15x end to end (1.09x, 1.52x, 1.26x with the encoder off
+the GPU path): decoding a few tokens is already cheap, and the encoder and prefill are what remain.
+
+On Qwen, visual-token pruning to 50% (redundancy pruning, `dissim`; Qwen is the one model with a visual sweep) cuts the prefill from
+0.10 to 0.06 s and the KV to 52%. Predicted: 1.21x end to end with 64 tokens and **1.10x with short answers, against
+1.02x for SnapKV**; with the encoder moved off the GPU path, 1.61x against 1.09x. Combined with SnapKV it reaches 1.38x
+(64 tokens). Decode rates at its KV are interpolated between measured ratios.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../docs/figures/serving_bound_dark.png">
+  <img alt="Decode-only speedup measured vs predicted end-to-end speedup for three models, 64-token and short answers" src="../../docs/figures/serving_bound_light.png">
+</picture>
+
+- **The vision encoder sets the ceiling.** It takes 0.34–0.39 s per request on all three models, more than the
+  prefill on Qwen and SmolVLM2, and no operator in this repo makes it cheaper. Encoder-side token reduction or
+  caching is the next lever, not a smaller KV cache.
+- **This is a bound, not a measurement.** SnapKV's own scoring time is not counted, which favours compression. Prefill
+  is timed at batch 1; batched prefill would be cheaper and would raise every predicted speedup a little. The timings come from the sweeps (450 requests), the decode rates from
+  the serving runs (150 others). [`online.py`](online.py) measures the real thing (ADR-0013); its GPU runs are pending.
+
 ## Read before citing
 
 - **Decode only.** Encode + prefill takes 0.50 s per request here, about 2 requests/s per GPU. With short answers,
