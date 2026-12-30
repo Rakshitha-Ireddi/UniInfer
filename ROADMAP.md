@@ -58,7 +58,7 @@ The central research question: **what cheap signal tells us, before answering, t
   and the task-aware gain are specific to Qwen2.5-VL. 📋 InfoVQA and MathVista.
 - ✅ **Statistics:** bootstrap CIs in `analyze.py` (#4); paired tests vs task-aware and a shuffled control for cascades.
 
-## v0.3: Make it real in serving 📋
+## v0.3: Make it real in serving 🚧 (v0.3.0 released 2026-12-30)
 
 The memory saving matters when many requests share a KV pool. Show it end to end.
 
@@ -74,8 +74,14 @@ The memory saving matters when many requests share a KV pool. Show it end to end
 - 📋 **Multi-turn:** later turns read only the compressed cache, so every token pays for compression (`--refeed-last`
   is the first step).
 - 💡 **Throughput-aware cascades:** fit thresholds on measured time × memory instead of peak memory.
+- ✅ **What survives end to end, predicted** (`experiments/serving/bound.py`): from committed timings, the 3–14x
+  decode-side gains become 1.2–2.3x end to end on one GPU, at most 1.15x for short answers. The vision encoder sets
+  the ceiling.
 - 🚧 **Poisson arrivals and end-to-end serving** (prefill included; `serve_online`, ADR-0013): runtime and tests done,
-  GPU runs on three models pending (`experiments/serving/online.py`)
+  GPU runs on three models pending (`experiments/serving/online.py`); they test the prediction above.
+- 📋 **Encoder-side reduction:** the processor and vision encoder take 0.34–0.39 s per request, more than the prefill
+  on two of three models, and nothing here compresses them. Candidates: fewer image tiles or patches per request,
+  caching encoder outputs for repeated images, pruning inside the vision tower.
 - 📋 vLLM integration (paged KV plus per-request token budgets)
 - 📋 Latency and energy on a dedicated GPU (prefill/decode split, TTFT/TPOT)
 - 💡 Selector overhead budget: the controller must cost less than 2% of the request
@@ -101,7 +107,7 @@ Bring weight compression in as a *static* axis that the per-request controller w
 
 - Add a compression operator, for example **random** visual-token pruning (a sanity baseline) or **recent-window** KV
 - Add a dataset loader (InfoVQA) with its official metric in `uniinfer/metrics.py` (ChartQA ✅ #3)
-- Plot per-category MMBench sensitivity from the committed JSONL
+- ~~Plot per-category MMBench sensitivity from the committed JSONL~~ ✅ `experiments/models/mmbench.py` (Finding 26)
 - ~~Bootstrap confidence intervals in `analyze.py`~~ ✅ #4
 - A notebook showing which DocVQA questions are fragile and why
 
