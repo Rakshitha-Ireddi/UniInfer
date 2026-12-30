@@ -5,7 +5,19 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-30
+
+v0.3: make it real in serving. Cheap escalation, batched decode in one KV pool, three model families, end-to-end
+serving runtime, and Findings 14–26. Correctness gates passed for every new model and serving path.
+
 ### Added
+- `experiments/serving/bound.py` and `figures_bound.py`: predicted end-to-end speedups from the committed encode,
+  prefill and decode timings (`results/v0.3-serving-models/bound.{txt,json}`, figure `serving_bound_*.png`).
+- `experiments/models/mmbench.py` and `figures_mmbench.py`: MMBench sensitivity per ability group under the
+  first-token protocol (`results/v0.3-models/mmbench_*`, figure `mmbench_abilities_*.png`).
+- README: a current architecture diagram (arrival → encoder → visual selection → prefill → KV compression → pool →
+  packed decode → escalation) and a per-request GPU-time breakdown; the component table covers SnapKV, escalation and
+  serving.
 - Attention-guided operators on SDPA via attention reconstruction (ADR-0009): `WindowQueryCapture`,
   `window_attention`, `compress_kv_snapkv` (SnapKV), and `select_visual_tokens(..., "attn")` (FastV-style).
 - `QwenVLRunner.check_attention` and `sweep.py --check-attn`: correctness gate for the reconstruction
@@ -62,6 +74,7 @@ versions follow [SemVer](https://semver.org/).
   `experiments/serving/online.py`, `analyze_online.py`, `figures_online.py`.
 
 ### Changed
+- Version 0.3.0 in `pyproject.toml`, `uniinfer.__version__` and `CITATION.cff` (they had stayed at 0.1.0).
 - `datasets` is pinned to 5.0.1: its streaming shuffle differs between versions, so a seed alone does not fix the requests.
 
 ### Fixed
@@ -123,6 +136,11 @@ versions follow [SemVer](https://semver.org/).
 - Qwen2.5-VL's cliff is a floor of about 40–70 KV tokens: it moves with the image size and also holds at 7B.
 - In a 1 GB KV pool, the fastest ratio within 2 points of uncompressed serves 3.0x more requests on Qwen2.5-VL-3B,
   3.9x on SmolVLM2 and 13.7x on Idefics3-8B (64-token outputs; 2.7x, 4.6x, 20.4x with short answers).
+- Predicted end to end on one GPU, the decode-side speedups of Finding 23 (3.0x, 3.9x, 13.7x) become 1.2x, 1.6x and
+  2.3x with 64-token answers and at most 1.15x with short answers: the processor and vision encoder (0.34–0.39 s per
+  request) set the ceiling. On Qwen, visual pruning beats SnapKV for short answers.
+- MMBench under the first-token protocol: Qwen keeps 74% of its correct answers at 5% KV, and every ability group
+  loses (coarse perception 67%, attribute reasoning 64%, single-instance fine-grained perception 81%; CIs overlap).
 - A learned stopping rule ranks better than the min log-prob (AUROC 0.834 vs 0.823 at 7.5%, 0.759 vs 0.723 at 5%) but
   adds only +0.001 [−0.005, +0.007] and +0.008 [−0.001, +0.016] on 1050 held-out requests: one signal is enough.
 
