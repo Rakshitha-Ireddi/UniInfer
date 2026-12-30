@@ -1,0 +1,20 @@
+## Qwen2.5-VL-3B (150 MMBench requests, answer read from the compressed cache)
+  ability                                      n  full   kept@0.25  kept@0.1   kept@0.05  kept@0.03   kept@5% (95% CI)
+  Coarse perception                           41  0.88       100%        97%        67%        81%   [51%, 82%]
+  Fine-grained perception, single instance    38  0.82       100%       100%        81%        90%   [67%, 93%]
+  Fine-grained perception, cross instance     10  0.70       100%       100%        86%        86%   [50%, 100%]
+  Attribute reasoning                         28  0.89       100%       100%        64%        64%   [45%, 81%]
+  Relation reasoning                          14  0.86       100%        92%        83%        83%   [60%, 100%]
+  Logic reasoning                             19  0.79       100%       100%        80%        87%   [57%, 100%]
+  All                                        150  0.84       100%        98%        74%        81%   [66%, 81%]
+
+## SmolVLM2-2.2B (150 MMBench requests, answer read from the compressed cache)
+  ability                                      n  full   kept@0.25  kept@0.1   kept@0.05  kept@0.03   kept@5% (95% CI)
+  Coarse perception                           41  0.90       100%       100%       100%       100%   [100%, 100%]
+  Fine-grained perception, single instance    38  0.82       100%       100%        97%        97%   [90%, 100%]
+  Fine-grained perception, cross instance     10  0.50       100%       100%        80%        80%   [33%, 100%]
+  Attribute reasoning                         28  0.79       100%       100%       100%       100%   [100%, 100%]
+  Relation reasoning                          14  0.79       100%       100%       100%       100%   [100%, 100%]
+  Logic reasoning                             19  0.58       100%       100%        91%        73%   [70%, 100%]
+  All                                        150  0.78       100%       100%        97%        96%   [94%, 100%]
+
