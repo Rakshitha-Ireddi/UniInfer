@@ -294,26 +294,70 @@ its thresholds on the 450 v0.2 requests only ([section 3](experiments/escalation
 nearly twice as many requests (cross-validation inside the held-out set) does not change this. Choosing who escalates by the
 cheapest signal captures nearly all of the per-request information we have.
 
+## Results (v0.3): what survives end to end, and which MMBench abilities need the cache
+
+**Finding 25 (prediction): the vision encoder caps what KV compression can buy.** Every sweep timed each request's
+encode and prefill. Adding them to Finding 23's decode cost predicts that, on one GPU, the 3.0x, 3.9x and **13.7x**
+decode-side speedups become **1.2x, 1.6x and 2.3x** end to end with 64-token answers, and at most 1.15x with short
+answers. Moving the encoder off the GPU's critical path raises this to 1.8x, 2.6x and 3.0x. On Qwen the processor
+and vision encoder take 0.39 s per request, four times the language-model prefill, and no operator here touches them;
+for short answers, visual-token pruning beats SnapKV (1.6x vs 1.1x with the encoder moved off the critical path) because it also
+shortens the prefill ([bound](experiments/serving/README.md#what-survives-end-to-end-a-prediction)). `online.py`
+will measure this on the GPU.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/figures/serving_bound_dark.png">
+  <img alt="Decode-only speedup measured vs predicted end-to-end speedup for three models, 64-token and short answers" src="docs/figures/serving_bound_light.png">
+</picture>
+
+**Finding 26: compression hurts every MMBench ability, not only fine-grained perception.** With the answer letter
+read from the SnapKV cache at 5%, Qwen keeps 74% of its correct answers overall; coarse perception (scene, style,
+emotion) keeps 67% and attribute reasoning 64%, against 81% for single-instance fine-grained perception, with
+overlapping CIs. SmolVLM2 keeps 97% ([section 7](experiments/models/README.md#7-which-mmbench-abilities-need-the-kv-cache)).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/figures/mmbench_abilities_dark.png">
+  <img alt="Share of MMBench correct answers kept at 5% KV per ability group for Qwen2.5-VL-3B and SmolVLM2-2.2B" src="docs/figures/mmbench_abilities_light.png">
+</picture>
+
 ## How it works
+
+One request, from arrival to answer, as the v0.3 runtime serves it. Every box is a module below; every arrow that
+changes what the model sees is checked against batch-1 decoding.
 
 ```mermaid
 flowchart LR
-    R["Request<br/>image + question"] --> E["Vision encoder<br/>(once)"]
-    E --> F["Request features<br/>T1 stats · T2 question emb"]
-    F --> S{"Budgeted selector<br/>argmax Ŝ(c) − λ·cost(c)"}
-    S -->|"visual keep ratio + method"| V["Visual-token<br/>selection"]
-    V --> P["Prefill<br/>(original M-RoPE positions)"]
-    S -->|"KV keep ratio"| K["KV-cache<br/>eviction (L2-norm)"]
-    P --> K --> D["Greedy decode"]
-    D --> A["Answer"]
-    B[("Memory budget B")] -.-> S
+    Q["Requests arrive<br/>(Poisson)"] -->|"admitted when prompt KV<br/>+ answer fit the pool"| E["Processor +<br/>vision encoder"]
+    E --> V["Visual-token selection<br/>uniform · dissim · FastV-style"]
+    V --> P["Prefill<br/>original positions kept,<br/>window queries captured"]
+    P --> K["KV compression<br/>SnapKV · PyramidKV ·<br/>L2-norm · recent window"]
+    K -->|"cheap cache"| POOL[("Shared KV pool<br/>exact per-request lengths")]
+    K -.->|"escalation cache"| HOST[("Host memory")]
+    POOL --> D["Packed decode<br/>all requests, one 4-D mask"]
+    D --> C{"min answer log-prob<br/>below task threshold?"}
+    C -->|no| A["Answer"]
+    C -->|"yes: free the cheap cache"| HOST
+    HOST -->|"copy back, about 1 ms"| POOL
+```
+
+Where a request's GPU time goes decides which box is worth compressing. Medians at batch 1 on an RTX A5000, with
+decode amortized over a full 1 GB pool and 64-token answers (`results/v0.3-serving-models/bound.txt`):
+
+```mermaid
+%%{init: {"theme": "neutral"}}%%
+pie showData title Qwen2.5-VL-3B, GPU ms per request, no compression
+    "Processor + vision encoder" : 387
+    "Language-model prefill" : 101
+    "Decode (64 tokens, batched)" : 196
 ```
 
 | Component | Module | Notes |
 |---|---|---|
 | Runtime | [`uniinfer.runtime.VLMRunner`](src/uniinfer/runtime/base.py), one subclass per model | Own prefill/decode loop that keeps M-RoPE positions correct after pruning; **token-identical to HF `generate()`** when uncompressed ([ADR-0003](docs/adr/0003-custom-prefill-decode-loop.md)) |
-| Visual tokens | [`uniinfer.compression.select_visual_tokens`](src/uniinfer/compression/visual_tokens.py) | `uniform`, `dissim` (drop redundant/background patches) |
-| KV cache | [`uniinfer.compression.compress_kv_l2norm`](src/uniinfer/compression/kv_cache.py) | Attention-free L2-norm eviction; keeps sinks and question tail |
+| Visual tokens | [`uniinfer.compression.select_visual_tokens`](src/uniinfer/compression/visual_tokens.py) | `uniform`, `dissim` (drop redundant/background patches), `attn` (FastV-style) |
+| KV cache | [`uniinfer.compression`](src/uniinfer/compression/) | SnapKV and PyramidKV on SDPA via attention reconstruction ([ADR-0009](docs/adr/0009-attention-guided-baselines.md)), L2-norm, attention-sink + recent window |
+| Escalation | [`uniinfer.runtime.escalation`](src/uniinfer/runtime/escalation.py) | One prefill for both cascade stages; the retry cache is parked in host memory ([ADR-0010](docs/adr/0010-cheap-escalation.md)) |
+| Serving | [`uniinfer.runtime.serving`](src/uniinfer/runtime/serving.py) | `KVPool` + packed decode with per-request KV lengths ([ADR-0011](docs/adr/0011-packed-decode-kv-pool.md)); `serve_online` with arrivals and prefill on the same GPU ([ADR-0013](docs/adr/0013-end-to-end-online-serving.md)) |
 | Selector | [`uniinfer.controller.BudgetedSelector`](src/uniinfer/controller/selector.py) | Gradient-boosted quality predictor plus Lagrangian budget allocation ([ADR-0005](docs/adr/0005-cost-model-and-budgeted-selection.md)) |
 | Cascade | [`uniinfer.controller.fit_group_cascades`](src/uniinfer/controller/cascade.py) | Per-task confidence cascades under one shared budget ([ADR-0008](docs/adr/0008-confidence-cascade.md)) |
 | Metrics | [`uniinfer.metrics`](src/uniinfer/metrics.py) | VQA accuracy, ANLS, multiple-choice accuracy |
@@ -360,6 +404,10 @@ python experiments/scale/figures.py
 python experiments/escalation/analyze.py     # v0.3 escalation GPU run (CPU summary)
 python experiments/escalation/transfer.py    # the plan replayed on 1050 held-out requests
 python experiments/escalation/stopping.py    # learned stopping rule vs the min log-prob
+python experiments/serving/bound.py          # predicted end-to-end speedups
+python experiments/serving/figures_bound.py
+python experiments/models/mmbench.py         # MMBench per ability
+python experiments/models/figures_mmbench.py
 python experiments/escalation/figures.py
 python experiments/serving/analyze.py        # v0.3 throughput under a KV cap
 python experiments/serving/figures.py
@@ -449,7 +497,7 @@ Ideas, experiments, new compression operators, new models and critiques are all 
   title  = {UniInfer: Request-Adaptive Inference Budgets for Vision-Language Models},
   year   = {2026},
   url    = {https://github.com/Rakshitha-Ireddi/UniInfer},
-  version = {0.1.0}
+  version = {0.3.0}
 }
 ```
 
