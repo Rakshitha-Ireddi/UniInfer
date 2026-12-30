@@ -40,6 +40,8 @@ $S --model $M --max-pixels 200704 --out results/v0.3-models/qwen2.5-vl-3b-px256.
 $S --model $M --max-pixels 3211264 --out results/v0.3-models/qwen2.5-vl-3b-px4096.jsonl
 $S --model Qwen/Qwen2.5-VL-7B-Instruct --out results/v0.3-models/qwen2.5-vl-7b.jsonl
 python experiments/models/cliff.py > results/v0.3-models/cliff_analysis.txt
+python experiments/models/mmbench.py        # section 7, CPU
+python experiments/models/figures_mmbench.py
 ```
 
 ## Results
@@ -143,6 +145,33 @@ SmolVLM2 and Idefics3 keep 72% and 88% of their DocVQA score with about 45 token
 
 A per-request rule built on this ("never fewer than F tokens") did not beat static SnapKV on our coarse grid of ratios,
 so we do not report it as a method.
+
+### 7. Which MMBench abilities need the KV cache?
+
+Under the first-token protocol (section 3) MMBench does depend on the cache. [`mmbench.py`](mmbench.py) groups its
+150 requests into MMBench's six ability groups and asks what share of the uncompressed correct answers stays correct
+(luck-free; [`mmbench_analysis.txt`](../../results/v0.3-models/mmbench_analysis.txt)):
+
+| Ability (n) | Qwen2.5-VL-3B at 10% / 5% KV | SmolVLM2-2.2B at 10% / 5% KV |
+|---|:-:|:-:|
+| Coarse perception (41) | 97% / **67%** [51%, 82%] | 100% / 100% |
+| Fine-grained perception, single instance (38) | 100% / 81% [67%, 93%] | 100% / 97% |
+| Fine-grained perception, cross instance (10) | 100% / 86% [50%, 100%] | 100% / 80% |
+| Attribute reasoning (28) | 100% / **64%** [45%, 81%] | 100% / 100% |
+| Relation reasoning (14) | 92% / 83% [60%, 100%] | 100% / 100% |
+| Logic reasoning (19) | 100% / 80% [57%, 100%] | 100% / 91% |
+| **All (150)** | 98% / **74%** [66%, 81%] | 100% / 97% [94%, 100%] |
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../docs/figures/mmbench_abilities_dark.png">
+  <img alt="Share of MMBench correct answers kept at 5% KV per ability group for Qwen2.5-VL-3B and SmolVLM2-2.2B" src="../../docs/figures/mmbench_abilities_light.png">
+</picture>
+
+**No ability is spared, and fine-grained perception is not the most fragile.** The intuition that dropping KV hurts
+OCR and localization first does not hold: on Qwen, coarse perception and attribute reasoning lose the most, though
+every interval overlaps. What breaks is the model's ability to read *any* answer from fewer than its token floor
+(section 6), not a particular kind of visual detail. At 3% Qwen keeps 81% overall, more than at 5%: 17 requests change
+between the two (13 recover, 4 break), so the curve is not monotonic at this size. Idefics3 has no first-token run.
 
 ## Limits
 
