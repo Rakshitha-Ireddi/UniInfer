@@ -1,0 +1,31 @@
+Predicted end-to-end capacity on one GPU (requests/s) and speedup over no compression
+decode-only: Finding 23; serial: encode + prefill + decode; overlapped: prefill + decode
+
+## Qwen2.5-VL-3B-Instruct: encode 0.387 s, prefill 0.101 s (medians over 450 requests, batch 1); visual 50%: prefill 0.062 s, KV 52%
+  [long, 64 tokens]  config  KV    decode s/req  decode-only x  serial x  overlapped x
+      full     100%     0.1957       1.00        1.00      1.00
+      snapkv    25%     0.0655       2.99        1.24      1.78
+      visual    52%     0.1170       1.67        1.21      1.65   (D interpolated)
+      both      13%     0.0466       4.20        1.38      2.72   (D interpolated)
+  [short, short answers]  config  KV    decode s/req  decode-only x  serial x  overlapped x
+      full     100%     0.0161       1.00        1.00      1.00
+      snapkv    25%     0.0061       2.65        1.02      1.09
+      visual    52%     0.0102       1.58        1.10      1.61   (D interpolated)
+      both      13%     0.0055       2.93        1.11      1.73   (D interpolated)
+
+## SmolVLM2-2.2B-Instruct: encode 0.346 s, prefill 0.083 s (medians over 450 requests, batch 1)
+  [long, 64 tokens]  config  KV    decode s/req  decode-only x  serial x  overlapped x
+      full     100%     0.4103       1.00        1.00      1.00
+      snapkv    25%     0.1043       3.93        1.57      2.63
+  [short, short answers]  config  KV    decode s/req  decode-only x  serial x  overlapped x
+      full     100%     0.0656       1.00        1.00      1.00
+      snapkv    25%     0.0143       4.58        1.12      1.52
+
+## Idefics3-8B-Llama3: encode 0.341 s, prefill 0.505 s (medians over 450 requests, batch 1)
+  [long, 64 tokens]  config  KV    decode s/req  decode-only x  serial x  overlapped x
+      full     100%     1.3125       1.00        1.00      1.00
+      snapkv     5%     0.0960      13.67        2.29      3.02
+  [short, short answers]  config  KV    decode s/req  decode-only x  serial x  overlapped x
+      full     100%     0.1385       1.00        1.00      1.00
+      snapkv     5%     0.0068      20.37        1.15      1.26
+

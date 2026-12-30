@@ -1,0 +1,222 @@
+{
+  "Qwen2.5-VL-3B-Instruct": {
+    "timings": {
+      "n": 450,
+      "encode_s": 0.38685,
+      "prefill_s": 0.10105,
+      "visual_prefill_s": 0.0624,
+      "visual_kv": 0.5216535433070866
+    },
+    "kv_ratio": 0.25,
+    "workloads": {
+      "long": {
+        "full": {
+          "relative_kv": 1.0,
+          "decode_rate": 5.109959988036934,
+          "decode_s": 0.19569624856968101,
+          "serial": 1.4628517960599472,
+          "overlapped": 3.369882533713592,
+          "interpolated": false,
+          "decode_rate_x": 1.0,
+          "serial_x": 1.0,
+          "overlapped_x": 1.0
+        },
+        "snapkv": {
+          "relative_kv": 0.25,
+          "decode_rate": 15.275870800192628,
+          "decode_s": 0.06546271653380245,
+          "serial": 1.8071329529822318,
+          "overlapped": 6.005547328855197,
+          "interpolated": false,
+          "decode_rate_x": 2.989430609232828,
+          "serial_x": 1.2353493073253035,
+          "overlapped_x": 1.7821236404454481
+        },
+        "visual": {
+          "relative_kv": 0.5216535433070866,
+          "decode_rate": 8.54411969729299,
+          "decode_s": 0.117039558834461,
+          "serial": 1.765881048660341,
+          "overlapped": 5.572907147651502,
+          "interpolated": true,
+          "decode_rate_x": 1.6720521720905566,
+          "serial_x": 1.2071496602845033,
+          "overlapped_x": 1.6537392896927448
+        },
+        "both": {
+          "relative_kv": 0.13041338582677164,
+          "decode_rate": 21.455131858116168,
+          "decode_s": 0.04660889555995501,
+          "serial": 2.0167027534531514,
+          "overlapped": 9.173563266219857,
+          "interpolated": true,
+          "decode_rate_x": 4.198688817201184,
+          "serial_x": 1.3786104367407206,
+          "overlapped_x": 2.722220485267372
+        }
+      },
+      "short": {
+        "full": {
+          "relative_kv": 1.0,
+          "decode_rate": 62.18397591879789,
+          "decode_s": 0.01608131331624463,
+          "serial": 1.9842005518417054,
+          "overlapped": 8.537426685382453,
+          "interpolated": false,
+          "decode_rate_x": 1.0,
+          "serial_x": 1.0,
+          "overlapped_x": 1.0
+        },
+        "snapkv": {
+          "relative_kv": 0.25,
+          "decode_rate": 165.05005674507072,
+          "decode_s": 0.006058767986639092,
+          "serial": 2.024460470812108,
+          "overlapped": 9.336303822715442,
+          "interpolated": false,
+          "decode_rate_x": 2.6542216753814376,
+          "serial_x": 1.020290246836709,
+          "overlapped_x": 1.0935735282741348
+        },
+        "visual": {
+          "relative_kv": 0.5216535433070866,
+          "decode_rate": 98.3291452945355,
+          "decode_s": 0.010169924664804075,
+          "serial": 2.1766578816310735,
+          "overlapped": 13.779813119814266,
+          "interpolated": true,
+          "decode_rate_x": 1.5812617935999667,
+          "serial_x": 1.0969948978245834,
+          "overlapped_x": 1.6140476079762633
+        },
+        "both": {
+          "relative_kv": 0.13041338582677164,
+          "decode_rate": 182.4317127702873,
+          "decode_s": 0.0054815031049956255,
+          "serial": 2.1990998933916046,
+          "overlapped": 14.73155357878937,
+          "interpolated": true,
+          "decode_rate_x": 2.933741531878137,
+          "serial_x": 1.1083052523851145,
+          "overlapped_x": 1.7255262178722226
+        }
+      }
+    }
+  },
+  "SmolVLM2-2.2B-Instruct": {
+    "timings": {
+      "n": 450,
+      "encode_s": 0.3456,
+      "prefill_s": 0.0834
+    },
+    "kv_ratio": 0.25,
+    "workloads": {
+      "long": {
+        "full": {
+          "relative_kv": 1.0,
+          "decode_rate": 2.4375117455877446,
+          "decode_s": 0.4102544333622791,
+          "serial": 1.191533771223264,
+          "overlapped": 2.025708537020528,
+          "interpolated": false,
+          "decode_rate_x": 1.0,
+          "serial_x": 1.0,
+          "overlapped_x": 1.0
+        },
+        "snapkv": {
+          "relative_kv": 0.25,
+          "decode_rate": 9.591304627072256,
+          "decode_s": 0.10426110303883131,
+          "serial": 1.8752539690245913,
+          "overlapped": 5.328754780861953,
+          "interpolated": false,
+          "decode_rate_x": 3.9348752449845343,
+          "serial_x": 1.5738152071840983,
+          "overlapped_x": 2.630563421872943
+        }
+      },
+      "short": {
+        "full": {
+          "relative_kv": 1.0,
+          "decode_rate": 15.240666609571694,
+          "decode_s": 0.06561392789551368,
+          "serial": 2.0217788938026997,
+          "overlapped": 6.710782100188547,
+          "interpolated": false,
+          "decode_rate_x": 1.0,
+          "serial_x": 1.0,
+          "overlapped_x": 1.0
+        },
+        "snapkv": {
+          "relative_kv": 0.25,
+          "decode_rate": 69.78018861353948,
+          "decode_s": 0.014330715062096716,
+          "serial": 2.2556524193455245,
+          "overlapped": 10.23219772171537,
+          "interpolated": false,
+          "decode_rate_x": 4.578552264224124,
+          "serial_x": 1.1156771030995083,
+          "overlapped_x": 1.5247399735163334
+        }
+      }
+    }
+  },
+  "Idefics3-8B-Llama3": {
+    "timings": {
+      "n": 450,
+      "encode_s": 0.34125,
+      "prefill_s": 0.5055
+    },
+    "kv_ratio": 0.05,
+    "workloads": {
+      "long": {
+        "full": {
+          "relative_kv": 1.0,
+          "decode_rate": 0.7619045804467313,
+          "decode_s": 1.312500312589885,
+          "serial": 0.4631237027820841,
+          "overlapped": 0.5500549109232116,
+          "interpolated": false,
+          "decode_rate_x": 1.0,
+          "serial_x": 1.0,
+          "overlapped_x": 1.0
+        },
+        "snapkv": {
+          "relative_kv": 0.05,
+          "decode_rate": 10.418849449075953,
+          "decode_s": 0.0959798876917921,
+          "serial": 1.0607492273830734,
+          "overlapped": 1.6625659817779577,
+          "interpolated": false,
+          "decode_rate_x": 13.67474315873914,
+          "serial_x": 2.2904231008063802,
+          "overlapped_x": 3.022545474573636
+        }
+      },
+      "short": {
+        "full": {
+          "relative_kv": 1.0,
+          "decode_rate": 7.22221912891658,
+          "decode_s": 0.138461597765175,
+          "serial": 1.0150103817985605,
+          "overlapped": 1.5528876309867423,
+          "interpolated": false,
+          "decode_rate_x": 1.0,
+          "serial_x": 1.0,
+          "overlapped_x": 1.0
+        },
+        "snapkv": {
+          "relative_kv": 0.05,
+          "decode_rate": 147.10851274430746,
+          "decode_s": 0.006797703146779289,
+          "serial": 1.1715806817982104,
+          "overlapped": 1.9519900125601155,
+          "interpolated": false,
+          "decode_rate_x": 20.36887971943542,
+          "serial_x": 1.1542548754252278,
+          "overlapped_x": 1.257006607309876
+        }
+      }
+    }
+  }
+}
