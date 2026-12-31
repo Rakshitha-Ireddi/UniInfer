@@ -79,9 +79,12 @@ The memory saving matters when many requests share a KV pool. Show it end to end
   the ceiling.
 - 🚧 **Poisson arrivals and end-to-end serving** (prefill included; `serve_online`, ADR-0013): runtime and tests done,
   GPU runs on three models pending (`experiments/serving/online.py`); they test the prediction above.
-- 📋 **Encoder-side reduction:** the processor and vision encoder take 0.34–0.39 s per request, more than the prefill
-  on two of three models, and nothing here compresses them. Candidates: fewer image tiles or patches per request,
-  caching encoder outputs for repeated images, pruning inside the vision tower.
+- 🚧 **Encoder-side reduction:** the processor and vision encoder take 0.34–0.39 s per request, more than the prefill
+  on two of three models. ✅ A size-aware **resolution cascade** (256 image patches first, 1024 when a learned rule
+  doubts the answer) is predicted to serve 1.30x more short-answer requests end to end at −0.8 points [−2.7, +1.2],
+  where no SnapKV ratio passes 1.03x (`experiments/serving/resolution.py`, Finding 27). 📋 Measure it in `online.py`;
+  reuse the low-resolution attempt on escalation; the same on SmolVLM2 and Idefics3 (fewer tiles); caching encoder
+  outputs for repeated images; pruning inside the vision tower.
 - 📋 vLLM integration (paged KV plus per-request token budgets)
 - 📋 Latency and energy on a dedicated GPU (prefill/decode split, TTFT/TPOT)
 - 💡 Selector overhead budget: the controller must cost less than 2% of the request
