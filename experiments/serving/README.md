@@ -132,6 +132,58 @@ On Qwen, visual-token pruning to 50% (redundancy pruning, `dissim`; Qwen is the 
   is timed at batch 1; batched prefill would be cheaper and would raise every predicted speedup a little. The timings come from the sweeps (450 requests), the decode rates from
   the serving runs (150 others). [`online.py`](online.py) measures the real thing (ADR-0013); its GPU runs are pending.
 
+## Encoder-side reduction: a resolution cascade
+
+If the encoder sets the ceiling, the knob is the image, not the KV cache. Qwen2.5-VL was already swept at 256 and 1024
+image patches (`max_pixels`, Finding 20) on the same 450 requests, with timings and confidence signals.
+[`resolution.py`](resolution.py) puts both on the end-to-end cost model of `bound.py` (CPU, committed data;
+[`resolution.txt`](../../results/v0.3-serving-models/resolution.txt), figure from
+[`figures_resolution.py`](figures_resolution.py)). Times here are means over requests rather than medians, since
+capacity is 1 / mean time, so they are lower than in the table above: MMBench's small images pull the mean down.
+
+| Task | Image patches, 1024 → 256 | Encode | Prefill | Score |
+|---|:-:|:-:|:-:|:-:|
+| DocVQA | 1008 → 252 | 0.43 → 0.12 s | 0.11 → 0.05 s | 0.912 → 0.717 |
+| TextVQA | 985 → 234 | 0.39 → 0.10 s | 0.11 → 0.05 s | 0.804 → 0.742 |
+| MMBench | 276 → 270 (12% of images downscaled) | 0.10 → 0.10 s | 0.05 → 0.05 s | 0.847 → 0.853 |
+
+A quarter of the patches makes a document request 3.5x cheaper to encode, but uniform downscaling loses 20 points on
+DocVQA. Yet 75% of DocVQA and 69% of TextVQA requests are answered right at both resolutions. So answer at 256 patches first
+and pay for 1024 only when the answer looks doubtful. The cascade is size-aware: an image that already fits in 256
+patches is the same input at 1024, so it never escalates (known from the image size before anything runs). The rule
+and its threshold are fit on half of the requests and scored on the other half:
+
+| Policy (450 requests) | Escalated | Score vs full [95% CI] | vs random escalation | **Short answers** | 64 tokens |
+|---|:-:|:-:|:-:|:-:|:-:|
+| SnapKV 25%, 1024 patches | | −0.005 [−0.009, −0.001] | | 1.02x | 1.28x |
+| SnapKV 15%, 1024 patches | | −0.021 [−0.036, −0.008] | | 1.03x | 1.32x |
+| 256 patches for everyone | | −0.084 [−0.116, −0.052] | | 2.57x | 2.41x |
+| Cascade, min log-prob | 36% | −0.010 [−0.025, +0.005] | +0.031 [+0.015, +0.049] | 1.17x | 1.18x |
+| **Cascade, learned rule** | **28%** | **−0.008 [−0.027, +0.012]** | **+0.042 [+0.025, +0.061]** | **1.30x** | **1.31x** |
+| Cascade, oracle escalation (not achievable) | 16% | +0.033 | | 1.66x | 1.64x |
+
+Speedups are predicted end-to-end requests per second on one GPU (serial: encode + prefill + decode) relative to the
+full model at 1024 patches. Random escalation spreads the same number of escalations over the downscaled requests.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../docs/figures/serving_resolution_dark.png">
+  <img alt="Mean score vs predicted end-to-end speedup for SnapKV, 256 patches and the resolution cascade, short and 64-token answers" src="../../docs/figures/serving_resolution_light.png">
+</picture>
+
+- **For short answers, resolution beats the KV cache.** No SnapKV ratio gets past 1.03x end to end, and the ones that
+  get close lose 2–17 points. The learned cascade reaches 1.30x at a loss whose CI includes zero.
+- **For 64-token answers they tie.** Decode is then a large share of the cost, and SnapKV 25% alone (1.28x, −0.5
+  points) is as good as the cascade (1.31x, −0.8). Escalating to a 25% SnapKV cache instead of the full one gives
+  1.27x at −1.5 points, no better than either alone.
+- **Here a learned rule helps, unlike in Finding 24.** It escalates 28% instead of 36% at the same score. The likely
+  reason: the downscale factor and the task tell it which images lose detail at 256 patches (it escalates 61% of DocVQA
+  but 23% of TextVQA), which the answer's log-prob alone does not know. The oracle needs 16%, so the gap to 1.66x is
+  still in the stopping rule.
+- **Caveats.** A prediction, like `bound.py`: the 1024- and 256-patch timings come from two different runs on the same
+  GPU type. The low-resolution attempt's full decode is counted, but its cache is not reused on escalation. MMBench's
+  one-letter answers are read from the prefill (not the `--refeed-last` protocol), so its answers are scored at full
+  KV in every row. One model; 300 of the 450 requests are documents or scene text, where resolution matters most.
+
 ## Read before citing
 
 - **Decode only.** Encode + prefill takes 0.50 s per request here, about 2 requests/s per GPU. With short answers,
