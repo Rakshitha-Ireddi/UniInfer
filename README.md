@@ -10,9 +10,9 @@ then learns to spend a fixed memory budget where it matters.*
 [![CI](https://github.com/Rakshitha-Ireddi/UniInfer/actions/workflows/ci.yml/badge.svg)](https://github.com/Rakshitha-Ireddi/UniInfer/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 ![Python](https://img.shields.io/badge/python-3.10%20%7C%203.11-blue)
-![Status](https://img.shields.io/badge/status-v0.1%20research%20preview-orange)
+![Status](https://img.shields.io/badge/status-v0.3%20research%20preview-orange)
 
-[Results](#results-v01) · [Three models](#results-v03-three-models) · [v0.2 cascades](#results-v02-confidence-cascades) · [v0.2 baselines](#results-v02-strong-baselines) · [How it works](#how-it-works) · [Quickstart](#quickstart) · [Reproduce](#reproduce-the-paper-numbers) · [Roadmap](ROADMAP.md) · [Design decisions](docs/adr/README.md) · [Contributing](CONTRIBUTING.md)
+[Results](#results-v01) · [Three models](#results-v03-three-models) · [Resolution cascade](#results-v03-encoder-side-reduction-a-resolution-cascade) · [v0.2 cascades](#results-v02-confidence-cascades) · [v0.2 baselines](#results-v02-strong-baselines) · [How it works](#how-it-works) · [Quickstart](#quickstart) · [Reproduce](#reproduce-the-paper-numbers) · [Roadmap](ROADMAP.md) · [Design decisions](docs/adr/README.md) · [Contributing](CONTRIBUTING.md)
 
 </div>
 
@@ -320,6 +320,25 @@ overlapping CIs. SmolVLM2 keeps 97% ([section 7](experiments/models/README.md#7-
   <img alt="Share of MMBench correct answers kept at 5% KV per ability group for Qwen2.5-VL-3B and SmolVLM2-2.2B" src="docs/figures/mmbench_abilities_light.png">
 </picture>
 
+## Results (v0.3): encoder-side reduction, a resolution cascade
+
+**Finding 27 (prediction): for short answers, the image resolution is a better knob than the KV cache.** Finding 25
+says KV compression cannot touch the encoder; a smaller image can. On the committed Qwen sweeps at 256 and 1024 image
+patches, a quarter of the patches makes a document request 3.5x cheaper to encode but costs 20 points on DocVQA. A
+**resolution cascade** answers at 256 patches and pays for 1024 only when a learned rule doubts the answer (and never
+for images that already fit). Fit on half of the requests and scored on the other half, it escalates 28% of
+requests, scores **−0.8 points [−2.7, +1.2]** against the full model, beats random escalation by 4.2 points, and is
+predicted to serve **1.30x** more requests end to end with short answers. No SnapKV ratio gets past 1.03x there.
+With 64-token answers the two tie (1.31x vs 1.28x for SnapKV 25%). Unlike Finding 24, the learned rule beats the min
+log-prob here (28% vs 36% escalated at the same score), since the downscale factor tells it which images lose detail;
+the oracle would need only 16% (1.66x)
+([resolution cascade](experiments/serving/README.md#encoder-side-reduction-a-resolution-cascade)).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/figures/serving_resolution_dark.png">
+  <img alt="Mean score vs predicted end-to-end speedup for SnapKV, 256 patches and the resolution cascade, short and 64-token answers" src="docs/figures/serving_resolution_light.png">
+</picture>
+
 ## How it works
 
 One request, from arrival to answer, as the v0.3 runtime serves it. Every box is a module below; every arrow that
@@ -406,6 +425,8 @@ python experiments/escalation/transfer.py    # the plan replayed on 1050 held-ou
 python experiments/escalation/stopping.py    # learned stopping rule vs the min log-prob
 python experiments/serving/bound.py          # predicted end-to-end speedups
 python experiments/serving/figures_bound.py
+python experiments/serving/resolution.py     # resolution cascade vs KV compression, end to end
+python experiments/serving/figures_resolution.py
 python experiments/models/mmbench.py         # MMBench per ability
 python experiments/models/figures_mmbench.py
 python experiments/escalation/figures.py
