@@ -10,6 +10,7 @@ The headline analysis merges this sweep with the low-ratio SnapKV sweep in
 | `oracle_sweep_meta.json` | Model, GPU, torch version, grid, seed |
 | `baselines_analysis.txt` | Output of `analyze.py` on this sweep alone (budgets 50%–15%) |
 | `baselines_results.json` | Machine-readable version |
+| `interaction.txt`, `interaction.json` | Output of `experiments/baselines/interaction.py`: every visual-pruning and KV-eviction pair against the sum of its parts, against SnapKV alone at the same KV memory, and its predicted end-to-end speedup (merges `../v0.2-baselines-low/`; CPU, no new GPU run) |
 
 Hardware: one NVIDIA RTX A5000, the same GPU model as v0.1. Before the sweep, `sweep.py --check` printed
 **EQUIVALENCE PASS** and `sweep.py --check-attn` printed **ATTENTION PASS** (worst relative error 0.0117).
