@@ -223,6 +223,52 @@ attempt detects damage with AUROC 0.83 (section 4). So the per-request signal li
 not in the input: the right design is a cascade, and its cost is the escalation. Output:
 [`learned_snapkv.txt`](../../results/v0.2-baselines-fine/learned_snapkv.txt).
 
+### 7. Do visual pruning and KV eviction interact?
+
+Open research question 2. The sweeps ran every pair of visual pruning (uniform, redundancy, FastV-style at 75/50/25%)
+with KV eviction (SnapKV at 75% down to 5%, L2-norm at 75–25%) on the same requests. [`interaction.py`](interaction.py)
+compares each pair's loss with the sum of its two parts, per request with a paired bootstrap CI. It then compares the
+pair with SnapKV alone at the same KV memory, interpolated per request on the fine SnapKV grid of `v0.3-scale`, and
+predicts its end-to-end speedup with the cost model of [`bound.py`](../serving/bound.py) (CPU;
+[`interaction.txt`](../../results/v0.2-baselines/interaction.txt), figures from
+[`figures_interaction.py`](figures_interaction.py)). DocVQA and TextVQA only (300 requests): MMBench's letter comes
+from the prefill, so KV eviction cannot change it and every interaction would be 0 by construction.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../docs/figures/interaction_dark.png">
+  <img alt="Heatmaps of the extra loss of each visual-pruning and SnapKV pair over the sum of its parts, and the same against the KV tokens the pair keeps: near zero above about 160 tokens, up to 31 points below 100" src="../../docs/figures/interaction_light.png">
+</picture>
+
+- **The losses add while the pair keeps enough tokens, and compound below about 100.** This is set by the KV
+  tokens the pair keeps, not by how they were removed:
+
+  | Pair keeps (median KV tokens) | SnapKV pairs | Losses compound (CI above 0) | Mean extra loss |
+  |:-:|:-:|:-:|:-:|
+  | 160 or more | 18 | 0 | −0.2 points |
+  | 100–160 | 9 | 5 | +1.4 points |
+  | under 100 | 27 | **27** | **+14.5 points** |
+
+  The worst is redundancy pruning at 25% with SnapKV at 10% (29 tokens). It loses **31 points [25, 36]** more than
+  its two parts. SnapKV alone has a floor of 40–70 tokens (Finding 20), and a pruned prompt reaches it sooner than
+  the ratios suggest: SnapKV 25% keeps about 250 tokens of a full prompt, but only about 70 of a prompt pruned to 25%.
+  With L2-norm the extreme pairs go the other way (−6 to −14 points): both operators already break most requests,
+  so their failures overlap.
+- **The best pair is the best single operator.** No pair beats SnapKV alone at the same KV memory (0 of 81), and
+  69 are significantly worse. The closest, redundancy 75% with SnapKV 5%, is +1.4 points [−0.5, +3.3]. Visual
+  pruning removes information that SnapKV would have kept.
+- **What pruning does buy is prefill, at a large price.** It is the one operator here that shortens the prefill,
+  so it is predicted to raise short-answer throughput by up to 1.17x against 1.02x for SnapKV 25% (Finding 25), but
+  that costs 21–34 points at 25% kept and 7–9 points at 50%. The resolution cascade of Finding 27 reaches 1.30x at
+  −0.8 points by shrinking the image instead.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../docs/figures/pairs_frontier_dark.png">
+  <img alt="Score vs KV memory kept and vs predicted end-to-end speedup for SnapKV alone, three visual-pruning methods alone, and every pair" src="../../docs/figures/pairs_frontier_light.png">
+</picture>
+
+Caveats: one model and short answers. Visual pruning here happens before prefill, not FastV's exact mid-forward
+version (issue #21). Finding 27 uses 450 requests including MMBench, so its speedup is not on exactly the same set.
+
 ## What this changes
 
 - **The v0.1 headroom numbers are an upper bound for weak operators.** Per-request claims must be made
