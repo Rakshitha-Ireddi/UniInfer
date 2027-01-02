@@ -5,8 +5,8 @@ type: software
 authors:
   - family-names: "Ireddi"
     given-names: "Rakshitha"
-version: 0.3.0
-date-released: 2026-12-30
+version: 0.3.1
+date-released: 2027-01-02
 license: Apache-2.0
 repository-code: "https://github.com/Rakshitha-Ireddi/UniInfer"
 keywords:

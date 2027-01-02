@@ -5,7 +5,14 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.1] - 2027-01-02
+
+Encoder-side reduction and the visual × KV interaction, both from committed data (no new GPU run): Findings 27–28.
+
 ### Added
+- `experiments/baselines/interaction.py` and `figures_interaction.py`: every visual-pruning × KV-eviction pair
+  against the sum of its parts, against SnapKV alone at the same KV memory, and its predicted end-to-end speedup
+  (`results/v0.2-baselines/interaction.{txt,json}`, figures `interaction_*.png` and `pairs_frontier_*.png`).
 - `experiments/serving/resolution.py` and `figures_resolution.py`: image resolution (256 vs 1024 patches) against
   SnapKV on the end-to-end cost model of `bound.py`, and a size-aware resolution cascade with a min-log-prob rule, a
   learned rule, a random control and an oracle (`results/v0.3-serving-models/resolution.{txt,json}`, figure
@@ -13,11 +20,14 @@ versions follow [SemVer](https://semver.org/).
 
 ### Changed
 - README status badge now reads v0.3 (it still said v0.1).
+- Version 0.3.1 in `pyproject.toml`, `uniinfer.__version__`, `CITATION.cff` and the README citation.
 
 ### Findings
 - **27 (prediction):** for short answers, a resolution cascade beats KV compression end to end on Qwen2.5-VL-3B:
   1.30x at −0.8 points [−2.7, +1.2] with 28% of requests escalated, against at most 1.03x for any SnapKV ratio. With
   64-token answers the two tie. A learned stopping rule beats the min log-prob here (28% vs 36% escalated).
+- **28:** visual pruning and SnapKV losses add while the pair keeps 160+ KV tokens and compound below 100 (all 27
+  such pairs; +14.5 points on average, up to +31). No pair beats SnapKV alone at the same KV memory (0 of 81).
 
 ## [0.3.0] - 2026-12-30
 
