@@ -51,14 +51,15 @@ The central research question: **what cheap signal tells us, before answering, t
   holds at 7B (`experiments/models/cliff.py`).
 - 💡 **Why do Idefics3 and SmolVLM2 need fewer tokens?** Tiling, the SigLIP encoder and position encoding are untested.
 - 📋 **Cliff-aware allocation:** model each task's score-vs-KV curve and place requests just above their
-  cliff; compare with the Lagrangian oracle.
+  cliff; compare with the Lagrangian oracle. Finding 28 says to budget in absolute KV tokens, not ratios: any
+  composition of operators compounds below about 100 tokens.
 - 🚧 **Scale and generalize:** ✅ 500 requests per dataset plus ChartQA on the SnapKV grid
   (`experiments/scale`): the cliff and the 4% task-aware gain hold; the KV-only cascade gain is about
   1 point. ✅ Two more models, SmolVLM2-2.2B and Idefics3-8B (`experiments/models`): the cliff, PyramidKV's large loss
   and the task-aware gain are specific to Qwen2.5-VL. 📋 InfoVQA and MathVista.
 - ✅ **Statistics:** bootstrap CIs in `analyze.py` (#4); paired tests vs task-aware and a shuffled control for cascades.
 
-## v0.3: Make it real in serving 🚧 (v0.3.0 released 2026-12-30)
+## v0.3: Make it real in serving 🚧 (v0.3.0 released 2026-12-30, v0.3.1 2027-01-02)
 
 The memory saving matters when many requests share a KV pool. Show it end to end.
 
@@ -117,7 +118,9 @@ Bring weight compression in as a *static* axis that the per-request controller w
 ## Open research questions
 
 1. Is fragility a property of the **image**, the **question**, or their **interaction**?
-2. Do visual-token pruning and KV eviction interact? (Is the best pair different from the best of each?)
+2. Do visual-token pruning and KV eviction interact? (Is the best pair different from the best of each?) ✅ Answered
+   (`experiments/baselines/interaction.py`, Finding 28): the losses add above about 160 KV tokens and compound below
+   100, and no pair beats SnapKV alone at the same memory.
 3. How much of the oracle gap is **irreducible** without running the full model?
 4. Do allocation policies transfer across models? First answer: which requests are fragile partly does (rank
    correlation 0.50–0.61), how much KV a model needs does not (`experiments/models`).

@@ -12,7 +12,7 @@ then learns to spend a fixed memory budget where it matters.*
 ![Python](https://img.shields.io/badge/python-3.10%20%7C%203.11-blue)
 ![Status](https://img.shields.io/badge/status-v0.3%20research%20preview-orange)
 
-[Results](#results-v01) · [Three models](#results-v03-three-models) · [Resolution cascade](#results-v03-encoder-side-reduction-a-resolution-cascade) · [v0.2 cascades](#results-v02-confidence-cascades) · [v0.2 baselines](#results-v02-strong-baselines) · [How it works](#how-it-works) · [Quickstart](#quickstart) · [Reproduce](#reproduce-the-paper-numbers) · [Roadmap](ROADMAP.md) · [Design decisions](docs/adr/README.md) · [Contributing](CONTRIBUTING.md)
+[Results](#results-v01) · [Three models](#results-v03-three-models) · [Resolution cascade](#results-v03-encoder-side-reduction-a-resolution-cascade) · [Pruning × eviction](#results-v03-do-visual-pruning-and-kv-eviction-interact) · [v0.2 cascades](#results-v02-confidence-cascades) · [v0.2 baselines](#results-v02-strong-baselines) · [How it works](#how-it-works) · [Quickstart](#quickstart) · [Reproduce](#reproduce-the-paper-numbers) · [Roadmap](ROADMAP.md) · [Design decisions](docs/adr/README.md) · [Contributing](CONTRIBUTING.md)
 
 </div>
 
@@ -339,6 +339,23 @@ the oracle would need only 16% (1.66x)
   <img alt="Mean score vs predicted end-to-end speedup for SnapKV, 256 patches and the resolution cascade, short and 64-token answers" src="docs/figures/serving_resolution_light.png">
 </picture>
 
+## Results (v0.3): do visual pruning and KV eviction interact?
+
+**Finding 28: they add until the pair nears the token floor, and the best pair is SnapKV alone.** Every pair of
+visual pruning (three methods, 75–25%) and SnapKV (75–5%) was already swept on the same requests. On DocVQA and
+TextVQA, the pair's loss equals the sum of its two parts while it keeps 160 or more KV tokens (0 of 18 pairs
+compound). Below 100 tokens, all 27 pairs compound, by **14.5 points** on average and up to **31 points** (redundancy
+25% with SnapKV 10%, 29 tokens). The floor of Finding 20 is in tokens, and a pruned prompt reaches it at milder SnapKV
+ratios. No pair beats SnapKV alone at the same KV memory (0 of 81; 69 are significantly worse). Visual pruning does
+shorten the prefill, but its best end-to-end gain (1.17x for short answers) costs 21–34 points, against 1.30x at −0.8
+for the resolution cascade. This answers open question 2
+([section 7](experiments/baselines/README.md#7-do-visual-pruning-and-kv-eviction-interact)).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/figures/interaction_dark.png">
+  <img alt="Heatmaps of the extra loss of each visual-pruning and SnapKV pair over the sum of its parts, and the same against the KV tokens the pair keeps: near zero above about 160 tokens, up to 31 points below 100" src="docs/figures/interaction_light.png">
+</picture>
+
 ## How it works
 
 One request, from arrival to answer, as the v0.3 runtime serves it. Every box is a module below; every arrow that
@@ -427,6 +444,8 @@ python experiments/serving/bound.py          # predicted end-to-end speedups
 python experiments/serving/figures_bound.py
 python experiments/serving/resolution.py     # resolution cascade vs KV compression, end to end
 python experiments/serving/figures_resolution.py
+python experiments/baselines/interaction.py  # visual pruning x KV eviction pairs
+python experiments/baselines/figures_interaction.py
 python experiments/models/mmbench.py         # MMBench per ability
 python experiments/models/figures_mmbench.py
 python experiments/escalation/figures.py
@@ -516,9 +535,9 @@ Ideas, experiments, new compression operators, new models and critiques are all 
 @software{uniinfer2026,
   author = {Ireddi, Rakshitha},
   title  = {UniInfer: Request-Adaptive Inference Budgets for Vision-Language Models},
-  year   = {2026},
+  year   = {2027},
   url    = {https://github.com/Rakshitha-Ireddi/UniInfer},
-  version = {0.3.0}
+  version = {0.3.1}
 }
 ```
 
